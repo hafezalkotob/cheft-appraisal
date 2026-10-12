@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'body' => 'Message',
+    'attachments' => 'Attachments',
+    'attachment' => 'Attachment',
+    'sent' => 'Your message has been saved.',
+    'unavailable' => 'Messages cannot be sent in the current case status.',
+    'title' => 'Case correspondence',
+    'empty' => 'No messages have been posted yet.',
+    'expert' => 'Expert',
+    'applicant' => 'Applicant',
+    'information_request' => 'Information request',
+    'new_message' => 'Send a message',
+    'send' => 'Send message',
+    'request_information' => 'Request additional information',
+    'attachment_hint' => 'Up to 5 files, 10 MB each. Allowed formats: JPG, PNG, WebP and PDF.',
+    'choose_files' => 'Choose files or drag and drop them',
+    'remove_file' => 'Remove attachment',
+    'too_many_files' => 'You can attach up to 5 files.',
+    'file_too_large' => 'This file exceeds 10 MB: :name',
+    'closed' => 'The appraisal is finalized. Previous correspondence remains available.',
+    'waiting' => 'Messaging becomes available after an expert is assigned.',
+    'locked' => 'Initial information and images cannot be edited after submission. Send additional details and files through this case’s correspondence.',
+];

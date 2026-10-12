@@ -1,0 +1,14 @@
+/vendor/
+/node_modules/
+.env
+.env.*
+!.env.example
+/auth.json
+*.log
+*.zip
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/
+.phpunit.result.cache
+/.phpunit.cache/
