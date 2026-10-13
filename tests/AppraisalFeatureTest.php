@@ -276,6 +276,7 @@ class AppraisalFeatureTest extends TestCase
         $this->portal($case);
 
         $response = $this->postJson(route('appraisal.upload', $case), [
+            'category' => 'front',
             'image' => UploadedFile::fake()->image('art.jpg', 800, 600),
         ])->assertCreated();
 
@@ -287,13 +288,28 @@ class AppraisalFeatureTest extends TestCase
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private');
 
+        foreach (['back', 'detail'] as $category) {
+            $this->postJson(route('appraisal.upload', $case), [
+                'category' => $category,
+                'image' => UploadedFile::fake()->image($category.'.jpg'),
+            ])->assertCreated();
+        }
+
         $this->post(route('appraisal.save', $case), [
             'fields' => [
                 'title' => 'اثر',
                 'artist' => 'اطلاعات مالک',
+                'owner_first_name' => 'نام',
+                'owner_last_name' => 'نام خانوادگی',
+                'owner_mobile' => '+989121234567',
+                'owner_email' => 'owner@example.com',
+                'owner_city' => 'تهران',
+                'other_dimensions' => '20 در 30 سانتی‌متر',
+                'certificate_description' => 'توضیحات گواهی',
+                'provenance' => 'سابقه مالکیت',
+                'physical_condition' => 'healthy',
+                'offering_price' => 1000000,
             ],
-            'first_name' => 'نام',
-            'last_name' => 'خانوادگی',
             'capacity' => 'owner',
             'action' => 'submit',
         ])->assertRedirect();
@@ -307,10 +323,11 @@ class AppraisalFeatureTest extends TestCase
         ]);
 
         $this->postJson(route('appraisal.upload', $case), [
+            'category' => 'front',
             'image' => UploadedFile::fake()->image('second.jpg'),
         ])->assertConflict();
 
-        $this->assertSame(1, $case->media()->count());
+        $this->assertSame(3, $case->media()->count());
     }
 
     public function test_image_limit_rejects_upload_without_leaving_an_orphan_file(): void
@@ -321,12 +338,14 @@ class AppraisalFeatureTest extends TestCase
         $this->portal($case);
 
         $this->postJson(route('appraisal.upload', $case), [
+            'category' => 'front',
             'image' => UploadedFile::fake()->image('first.jpg'),
         ])->assertCreated();
 
         $before = Storage::disk('appraisal')->allFiles();
 
         $this->postJson(route('appraisal.upload', $case), [
+            'category' => 'back',
             'image' => UploadedFile::fake()->image('second.jpg'),
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('image');
@@ -349,9 +368,17 @@ class AppraisalFeatureTest extends TestCase
             'fields' => [
                 'title' => 'اثر',
                 'evil' => 'unexpected',
+                'owner_first_name' => 'نام',
+                'owner_last_name' => 'نام خانوادگی',
+                'owner_mobile' => '+989121234567',
+                'owner_email' => 'owner@example.com',
+                'owner_city' => 'تهران',
+                'other_dimensions' => '20 در 30 سانتی‌متر',
+                'certificate_description' => 'توضیحات گواهی',
+                'provenance' => 'سابقه مالکیت',
+                'physical_condition' => 'healthy',
+                'offering_price' => 1000000,
             ],
-            'first_name' => 'نام',
-            'last_name' => 'خانوادگی',
             'capacity' => 'owner',
             'action' => 'submit',
         ];
@@ -367,7 +394,6 @@ class AppraisalFeatureTest extends TestCase
 
         $this->assertArrayNotHasKey('evil', $case->fresh()->declared);
     }
-
     public function test_expert_information_is_separate_and_stale_reviews_are_rejected(): void
     {
         $expert = $this->staff(['appraisal.view', 'appraisal.review']);

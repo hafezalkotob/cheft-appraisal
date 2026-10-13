@@ -41,6 +41,7 @@ class AppraisalServiceProvider extends ServiceProvider
             $this->commands([
                 Console\Install::class,
                 Console\Maintain::class,
+                Console\Uninstall::class,
             ]);
         }
     }
