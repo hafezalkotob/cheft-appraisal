@@ -1,37 +1,238 @@
-# Cheft Appraisal 1.0.0
+# Cheft Appraisal
 
-Installable Laravel package for art appraisal and independent asset registration in Cheft.
+ماژول کارشناسی آثار و ثبت شناسنامهٔ اموال برای چفت.
 
-Start with **INSTALL.fa.md** for the full Persian installation guide, SMS setup, role permissions, scheduled maintenance and verification commands.
+نسخهٔ فعلی پکیج: **1.0.1**
 
-## Included
+نام Composer: `hafezalkotob/cheft-appraisal`
 
-- Mobile OTP applicant portal without mandatory Cheft registration; verified existing accounts can reuse their identity.
-- Multiple cases per applicant and separate declared and expert data.
-- AJAX drag-and-drop private images, preserved originals, optional GD thumbnails, primary selection and ordering.
-- Explicit expert assignment, server-side case authorization, information requests and draft review.
-- OTP approval bound to the expert, browser session, case and stored report digest; expiration, persisted attempt limit and one-time use.
-- Immutable signed report versions, public/internal note separation and applicant responses.
-- Explicit asset entry with unique asset number, signed report snapshot and printable passport.
-- Native Cheft settings tab, role permissions and SMS gateway credential reuse.
-- Durable notification outbox, retries, uncertain delivery handling and abandoned draft cleanup.
+Namespace: `Cheft\Appraisal`
 
-## Requirements
+## امکانات
 
-Cheft `89f86c8` (or a compatible version), Laravel 13, PHP 8.4+, and the existing Cheft account/permission/settings/SMS classes. This is a Cheft module, not a generic Laravel package.
+- ثبت و پیگیری چند پرونده برای هر متقاضی
+- نگهداری جداگانهٔ اطلاعات اظهارشده و نظر کارشناس
+- تصاویر خصوصی با دسته‌بندی، تصویر اصلی و ترتیب نمایش
+- ارجاع پرونده به کارشناس مسئول
+- مکاتبهٔ متقاضی و کارشناس همراه با پیوست
+- درخواست تکمیل اطلاعات بدون تغییر مستقیم اطلاعات ثبت‌شدهٔ متقاضی
+- تأیید نهایی گزارش با OTP متصل به کارشناس، نشست، پرونده و نسخهٔ گزارش
+- نگهداری نسخه‌های گزارش امضاشده و پاسخ متقاضی
+- ثبت مستقل اثر در اموال با شمارهٔ یکتا و شناسنامهٔ قابل چاپ
+- حذف، سطل زباله، بازیابی و پاک‌سازی فایل‌های حذف‌شده
+- تنظیمات اختصاصی و ثبت مجوزها در زیرساخت هسته
 
-The notification scheduler is required for submission/result SMS. OTP delivery is immediate. No real SMS provider credentials are bundled.
+## پیش‌نیازها و سازگاری
 
-## Data model
+- هستهٔ [چفت](https://github.com/hafezalkotob/cheft) با قرارداد `ModuleRegistry` نسخهٔ 1
+- PHP 8.4 یا بالاتر و Laravel 13؛ پیش‌نیازهای کامل نصب را از هسته بررسی کنید.
+- مدل کاربر، نقش‌ها، تنظیمات، رابط مشترک و درگاه‌های پیامک چفت
+- دیسک خصوصی قابل نوشتن برای تصاویر و پیوست‌ها
+- GD اختیاری برای تولید تصاویر کوچک
 
-Module tables use the `appraisal_` prefix: applicants, cases, media, reports, otps, events, responses, assets and messages. Asset entry never deletes or replaces the appraisal case. Report snapshots and all originals must be included in backups.
+این پکیج ماژول چفت است و برای نصب مستقیم در یک پروژهٔ عمومی Laravel آماده نشده است.
 
-## V1 boundaries
+در نسخهٔ فعلی، متقاضی از ورود OTP هسته استفاده می‌کند. حساب باید فعال و موبایل آن تأییدشده باشد. ماژول مسیر ورود مستقل `/appraisal/login` ندارد.
 
-Persian forms; one assigned expert per case; approved/rejected final decision; separate authenticity field; manual unique asset numbers; browser printing. Auctions, payments, contracts, multi-stage review and dedicated PDF export are outside V1. Administrative expert identity and signature time are generated automatically. Core account creation is optional and remains a Cheft responsibility.
+## نصب
 
-## Tests
+منبع پکیج را کنار هسته قرار دهید:
 
-Run the included feature test file from an installed Cheft project, with its testing environment configured to use a disposable database. Tests cover authorization, private images, submission, mobile login, review separation, stale revisions, OTP attempt limits/expiration/replay, asset uniqueness, applicant responses and SMS mapping/failure handling.
+```text
+dashboard/
+    cheft/
+    cheft-appraisal/
+```
 
-See **VALIDATION.md** for the actual verification performed on this release.
+اگر پکیج از قبل در `composer.json` هسته تعریف شده است، در پوشهٔ `cheft` اجرا کنید:
+
+```bash
+composer install
+```
+
+برای افزودن پکیج به یک هستهٔ سازگار که هنوز این وابستگی را ندارد، تعریف زیر را به آرایهٔ `repositories` در `composer.json` اضافه کنید؛ سایر repositoryها را حفظ کنید:
+
+```json
+{
+    "type": "path",
+    "url": "../cheft-appraisal",
+    "options": {
+        "symlink": false
+    }
+}
+```
+
+سپس:
+
+```bash
+composer require hafezalkotob/cheft-appraisal:1.0.1
+```
+
+پس از نصب پکیج، از پوشهٔ هسته:
+
+```bash
+php artisan optimize:clear
+php artisan migrate
+php artisan appraisal:install
+```
+
+`appraisal:install` فایل‌های عمومی را منتشر و مجوزهای ماژول را ثبت می‌کند. این فرمان **مایگریشن اجرا نمی‌کند** و مجوزها را خودکار به نقش‌ها اختصاص نمی‌دهد.
+
+## تنظیمات و مجوزها
+
+تنظیمات ماژول:
+
+```text
+/panel/settings?tab=appraisal
+```
+
+در تب دسترسی‌های هسته، مجوزهای موردنیاز را به نقش‌ها اختصاص دهید:
+
+| مجوز | کاربرد |
+| --- | --- |
+| `appraisal.view` | مشاهدهٔ پرونده‌های مجاز |
+| `appraisal.manage` | مدیریت و ارجاع پرونده‌ها |
+| `appraisal.review` | کارشناسی پروندهٔ ارجاع‌شده و امضای گزارش |
+| `appraisal.assets` | مشاهده و ثبت اموال |
+| `appraisal.settings` | تنظیمات و مدیریت پیامک‌های ماژول |
+| `appraisal.delete` | حذف پروندهٔ مجاز |
+| `appraisal.restore` | بازیابی پرونده |
+| `appraisal.force-delete` | حذف دائمی پروندهٔ موجود در سطل زباله |
+
+صفحات مدیریت به `panel.access` نیز نیاز دارند. برای کارشناس، `appraisal.view` و `appraisal.review` لازم است؛ پرونده باید به همان کارشناس ارجاع شده باشد. مدیر کل نیز برای امضای گزارش باید کارشناس مسئول همان پرونده باشد.
+
+## تنظیم پیامک
+
+کلیدهای درگاه از تنظیمات هسته استفاده می‌شوند. در تب کارشناسی، درگاه، شناسهٔ پترن و نگاشت متغیرهای این چهار رویداد را تعیین کنید:
+
+| رویداد | متغیر ارسالی |
+| --- | --- |
+| `submitted` — ثبت درخواست | `tracking` |
+| `information` — درخواست تکمیل اطلاعات | `tracking` |
+| `result` — اعلام نتیجه | `tracking` |
+| `signature` — امضای کارشناس | `code` |
+
+OTP ورود متقاضی از تنظیمات پیامک ورود هسته استفاده می‌کند. نام متغیر هر پترن باید با تنظیمات درگاه مطابقت داشته باشد.
+
+OTP امضا فوری ارسال می‌شود. اعلان‌های دیگر در جدول پایدار پیامک ماژول قرار می‌گیرند و با فرمان نگهداری ارسال می‌شوند؛ برای این اعلان‌ها worker صف Laravel لازم نیست.
+
+## زمان‌بند و نگهداری
+
+در `routes/console.php` هسته، زمان‌بندی زیر را ثبت کنید:
+
+```php
+\Illuminate\Support\Facades\Schedule::command('appraisal:maintain')
+    ->everyMinute()
+    ->withoutOverlapping();
+```
+
+در محیط محلی:
+
+```bash
+php artisan schedule:work
+```
+
+در سرور، زمان‌بند هسته باید هر دقیقه اجرا شود. اجرای دستی نگهداری:
+
+```bash
+php artisan appraisal:maintain
+```
+
+این فرمان اعلان‌ها را ارسال، OTPهای قدیمی را پاک، پیش‌نویس‌های رهاشدهٔ بیش از هفت روز را به سطل زباله منتقل و فایل‌های در صف پاک‌سازی را حذف می‌کند. پیامک‌های با نتیجهٔ نامعلوم خودکار دوباره ارسال نمی‌شوند؛ وضعیت و تلاش مجدد از صفحهٔ پیامک‌ها قابل مدیریت است.
+
+## تصاویر و تنظیمات فایل
+
+دیسک پیش‌فرض خصوصی در مسیر `storage/app/appraisal-private` قرار دارد. تصاویر و پیوست‌ها از مسیرهای کنترل‌شدهٔ ماژول دریافت می‌شوند؛ `storage:link` برای آن‌ها لازم نیست.
+
+دیتابیس و تمام فایل‌های این دیسک باید با هم پشتیبان‌گیری شوند. سقف PHP و وب‌سرور باید با اندازهٔ مجاز آپلود هماهنگ باشد.
+
+انتشار تنظیمات پیشرفته:
+
+```bash
+php artisan vendor:publish --tag=appraisal-config
+```
+
+## فایل‌های عمومی و استایل
+
+منبع CSS و JavaScript در `resources/assets` این مخزن است. فایل‌های منتشرشده در هسته:
+
+```text
+public/vendor/cheft-appraisal/
+```
+
+این خروجی را مستقیم ویرایش یا در گیت هسته ثبت نکنید. فرم‌ها، تایپوگرافی، دکمه‌ها و سایر موارد عمومی باید از هسته استفاده کنند؛ فقط ظاهر اختصاصی کارشناسی در این ماژول نگهداری می‌شود.
+
+انتشار مجدد:
+
+```bash
+php artisan vendor:publish --tag=appraisal-assets --force
+```
+
+## مسیرهای اصلی
+
+| مسیر | کاربرد |
+| --- | --- |
+| `/appraisal` | ثبت و پیگیری درخواست‌ها پس از ورود به چفت |
+| `/panel/appraisal` | مدیریت و کارشناسی |
+| `/panel/appraisal/assets` | اموال |
+| `/panel/appraisal/messages` | وضعیت پیامک‌ها |
+| `/panel/appraisal/trash` | سطل زبالهٔ پرونده‌ها |
+| `/panel/settings?tab=appraisal` | تنظیمات |
+
+## به‌روزرسانی
+
+از دیتابیس و دیسک خصوصی پشتیبان بگیرید و منبع پکیج را به نسخهٔ موردنظر برسانید.
+
+اگر نسخه و reference پکیج تغییر کرده است، در هسته:
+
+```bash
+composer update hafezalkotob/cheft-appraisal --with-dependencies
+```
+
+اگر در توسعهٔ محلی، منبع تغییر کرده ولی نسخه ثابت مانده است، چون `symlink` غیرفعال است، کپی نصب‌شده را تازه کنید:
+
+```bash
+composer reinstall hafezalkotob/cheft-appraisal
+```
+
+سپس:
+
+```bash
+php artisan optimize:clear
+php artisan migrate
+php artisan appraisal:install
+```
+
+نسخهٔ موردنیاز در `composer.json` و تغییرات `composer.lock` هسته را هنگام انتشار هماهنگ نگه دارید. پس از نصب نسخهٔ جدید، مجوزهای جدید را در نقش‌ها بررسی کنید.
+
+## حذف ماژول
+
+ابتدا پشتیبان تهیه کنید و زمان‌بندی `appraisal:maintain` را از هسته بردارید. سپس از پوشهٔ هسته:
+
+```bash
+php artisan optimize:clear
+composer remove hafezalkotob/cheft-appraisal
+php artisan optimize:clear
+```
+
+در صورت نیاز، تعریف repository اختصاصی پکیج و پوشهٔ منتشرشدهٔ `public/vendor/cheft-appraisal` را جداگانه پاک کنید.
+
+حذف Composer داده‌ها، تصاویر، پیوست‌ها، تنظیمات یا رکوردهای مجوز را حذف نمی‌کند. فرمان حذف کامل داده‌ها در این نسخه وجود ندارد؛ حذف آن‌ها باید جداگانه و با رعایت وابستگی جدول‌ها انجام شود. برای حذف این ماژول از rollback کلی پروژه استفاده نکنید.
+
+## آزمون‌ها
+
+از پوشهٔ هسته و با محیط تست و دیتابیس موقت:
+
+```bash
+php vendor/bin/phpunit vendor/hafezalkotob/cheft-appraisal/tests/AppraisalFeatureTest.php
+```
+
+در مرورگر نیز ثبت درخواست، آپلود، ارجاع، مکاتبه، امضا، پاسخ متقاضی، اموال و سطل زباله را بررسی کنید. گزارش [VALIDATION.md](VALIDATION.md) مربوط به بررسی‌های ثبت‌شدهٔ انتشارهای قبلی است و تأیید خودکار نسخهٔ نصب‌شدهٔ شما نیست.
+
+## محدودهٔ فعلی
+
+یک کارشناس مسئول برای هر پرونده، تصمیم نهایی تأیید یا رد و چاپ از مرورگر پشتیبانی می‌شود. گردش حراج، پرداخت، قرارداد، کارشناسی چندمرحله‌ای و تولید PDF اختصاصی در محدودهٔ فعلی نیستند.
+
+## مجوز
+
+MIT
