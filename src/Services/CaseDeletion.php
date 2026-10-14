@@ -14,8 +14,6 @@ class CaseDeletion
      */
     public function deleteLocked(AppraisalCase $case): void
     {
-        abort_if($case->asset()->exists(), 403);
-
         $caseId = $case->id;
 
         $notifications = DB::table('appraisal_messages')

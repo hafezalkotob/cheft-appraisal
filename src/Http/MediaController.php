@@ -228,12 +228,7 @@ class MediaController
         $case = $media->appraisalCase;
 
         if ($r->routeIs('panel.*')) {
-            if (! (
-                $r->user()->can('appraisal.assets')
-                && $case->asset()->exists()
-            )) {
-                app(StaffController::class)->access($r, $case);
-            }
+            app(StaffController::class)->access($r, $case);
         } else {
             app(PortalController::class)->own($r, $case);
         }

@@ -8,7 +8,6 @@ use App\Models\Setting;
 use App\Models\User;
 use Cheft\Appraisal\Models\Applicant;
 use Cheft\Appraisal\Models\AppraisalCase;
-use Cheft\Appraisal\Models\Asset;
 use Cheft\Appraisal\Models\Media;
 use Cheft\Appraisal\Models\Message;
 use Cheft\Appraisal\Models\Otp;
@@ -558,53 +557,6 @@ class AppraisalFeatureTest extends TestCase
         $this->assertSame(0, $case->reports()->count());
     }
 
-    public function test_asset_creation_is_explicit_unique_and_uses_signed_snapshot(): void
-    {
-        [, $box] = $this->smsMock();
-
-        $expert = $this->staff([
-            'appraisal.view',
-            'appraisal.review',
-            'appraisal.manage',
-            'appraisal.assets',
-        ]);
-
-        $case = $this->caseFor($expert, 'reviewing');
-        $this->ready($case);
-
-        $response = $this->signature($expert, $case);
-
-        $this->post(route('panel.appraisal.finalize', $case), [
-            'challenge' => $response->viewData('challenge'),
-            'code' => $box->code,
-        ])->assertRedirect();
-
-        $this->assertSame(0, Asset::count());
-
-        $this->post(route('panel.appraisal.enter-asset', $case), [
-            'number' => 'ART-0001',
-            'agreement' => 1,
-        ])->assertRedirect();
-
-        $asset = Asset::firstOrFail();
-
-        $this->assertSame('اثر نهایی', $asset->snapshot['title']);
-        $this->assertSame($case->reports()->first()->id, $asset->report_id);
-
-        $this->post(route('panel.appraisal.enter-asset', $case), [
-            'number' => 'ART-0002',
-            'agreement' => 1,
-        ])->assertConflict();
-
-        $this->assertSame(1, Asset::count());
-
-        $this->post(route('panel.appraisal.reopen', $case), [
-            'reason' => 'اصلاح',
-        ])->assertConflict();
-
-        $this->get(route('panel.appraisal.asset', $asset))->assertOk();
-    }
-
     public function test_applicant_result_hides_internal_notes_and_accepts_one_response(): void
     {
         $expert = $this->staff(['appraisal.view', 'appraisal.review']);
@@ -637,7 +589,6 @@ class AppraisalFeatureTest extends TestCase
         ])->assertConflict();
 
         $this->assertSame(1, $case->responses()->count());
-        $this->assertSame(0, Asset::count());
     }
 
     public function test_information_request_and_reopen_preserve_history(): void
@@ -819,56 +770,29 @@ class AppraisalFeatureTest extends TestCase
             ->get(route('panel.dashboard'))
             ->assertOk()
             ->assertSee(route('panel.appraisal.index'), false)
-            ->assertDontSee(route('panel.appraisal.assets'), false);
+            ->assertDontSee('/panel/appraisal/assets', false);
     }
 
-    public function test_assets_navigation_marks_only_the_assets_child_active(): void
+    public function test_install_removes_the_legacy_assets_permission(): void
     {
-        $user = $this->staff(['appraisal.view', 'appraisal.assets']);
+        $this->staff(['appraisal.assets']);
 
-        $response = $this->actingAs($user)
-            ->get(route('panel.appraisal.assets'))
-            ->assertOk();
+        $this->assertDatabaseHas('permissions', [
+            'name' => 'appraisal.assets',
+        ]);
 
-        $response->assertSee(route('panel.appraisal.index'), false)
-            ->assertSee(route('panel.appraisal.assets'), false);
+        $this->artisan('appraisal:install')->assertSuccessful();
 
-        $dom = new \DOMDocument();
+        $this->assertDatabaseMissing('permissions', [
+            'name' => 'appraisal.assets',
+        ]);
+    }
 
-        @$dom->loadHTML(
-            '<?xml encoding="UTF-8">'.$response->getContent()
-        );
-
-        $xpath = new \DOMXPath($dom);
-
-        foreach ([
-            'panel.appraisal.assets' => true,
-            'panel.appraisal.index' => false,
-        ] as $route => $expected) {
-            $links = $xpath->query(
-                '//a[@href="'.route($route).'"]'
-            );
-
-            $this->assertGreaterThan(0, $links->length);
-
-            $hasActiveLink = false;
-
-            foreach ($links as $link) {
-                $classes = preg_split(
-                    '/\s+/',
-                    trim($link->getAttribute('class'))
-                );
-
-                if (
-                    in_array('active', $classes, true)
-                    || $link->getAttribute('aria-current') === 'page'
-                ) {
-                    $hasActiveLink = true;
-                }
-            }
-
-            $this->assertSame($expected, $hasActiveLink);
-        }
+    public function test_assets_page_route_is_removed(): void
+    {
+        $this->actingAs($this->staff(['appraisal.view']))
+            ->get('/panel/appraisal/assets')
+            ->assertNotFound();
     }
 
     public function test_account_menu_links_to_the_applicants_portal(): void

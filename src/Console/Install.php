@@ -53,6 +53,23 @@ class Install extends Command
                     ['group' => 'appraisal']
                 );
             }
+
+            $obsoletePermissionIds = DB::table('permissions')
+                ->where('name', 'appraisal.assets')
+                ->pluck('id');
+
+            if (
+                $obsoletePermissionIds->isNotEmpty()
+                && Schema::hasTable('permission_role')
+            ) {
+                DB::table('permission_role')
+                    ->whereIn('permission_id', $obsoletePermissionIds)
+                    ->delete();
+            }
+
+            DB::table('permissions')
+                ->whereIn('id', $obsoletePermissionIds)
+                ->delete();
         });
 
         $this->info(

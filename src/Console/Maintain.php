@@ -67,7 +67,6 @@ class Maintain extends Command
                     ! $locked
                     || $locked->status !== 'draft'
                     || $locked->updated_at->gte($cutoff)
-                    || $locked->asset()->exists()
                 ) {
                     return false;
                 }

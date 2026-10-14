@@ -91,7 +91,6 @@ class FileCleanup
     ): bool {
         return $case->trashed()
             && $this->canAccess($user, $case)
-            && $user->can('appraisal.force-delete')
-            && ! $case->asset()->exists();
+            && $user->can('appraisal.force-delete');
     }
 }

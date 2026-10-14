@@ -18,7 +18,6 @@ class AppraisalCase extends Model
     public function reports() { return $this->hasMany(Report::class, 'case_id')->orderByDesc('id'); }
     public function events() { return $this->hasMany(Event::class, 'case_id')->orderByDesc('id'); }
     public function responses() { return $this->hasMany(Response::class, 'case_id')->orderByDesc('id'); }
-    public function asset() { return $this->hasOne(Asset::class, 'case_id'); }
     public function correspondences(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(

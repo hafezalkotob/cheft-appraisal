@@ -595,120 +595,38 @@
                 </section>
             @endif
 
-            {{-- Asset registration --}}
             @if ($staff && $case->status === 'finalized')
-                @if ($case->asset)
+                @can('appraisal.manage')
                     <section class="ap-card">
-                        <h2>{{ __('appraisal::ui.registered_asset') }}</h2>
+                        <h2>{{ __('appraisal::ui.reopen_case') }}</h2>
 
-                        <p>
-                            {{ __('appraisal::ui.asset_number') }}:
-                            <bdi dir="ltr">{{ $case->asset->number }}</bdi>
-                        </p>
+                        <form
+                            method="POST"
+                            action="{{ route('panel.appraisal.reopen', $case) }}"
+                            class="ui-form-stack"
+                        >
+                            @csrf
 
-                        @can('appraisal.assets')
+                            <x-ui.textarea
+                                id="reason"
+                                name="reason"
+                                :label="__('appraisal::ui.reopen_reason')"
+                                maxlength="2000"
+                                rows="4"
+                                required
+                            />
+
                             <div class="ui-form-actions">
                                 <x-ui.button
-                                    :href="route('panel.appraisal.asset', $case->asset)"
+                                    type="submit"
                                     variant="secondary"
                                 >
-                                    {{ __('appraisal::ui.view_passport') }}
+                                    {{ __('appraisal::ui.create_review_revision') }}
                                 </x-ui.button>
                             </div>
-                        @endcan
+                        </form>
                     </section>
-                @else
-                    @can('appraisal.assets')
-                        @if ($case->decision === 'approved')
-                            <section class="ap-card">
-                                <h2>{{ __('appraisal::ui.register_asset') }}</h2>
-
-                                <form
-                                    method="POST"
-                                    action="{{ route('panel.appraisal.enter-asset', $case) }}"
-                                    class="ui-form-stack"
-                                >
-                                    @csrf
-
-                                    <x-ui.input
-                                        id="asset-number"
-                                        name="number"
-                                        :label="__('appraisal::ui.asset_number')"
-                                        :hint="__('appraisal::ui.asset_number_hint')"
-                                        maxlength="64"
-                                        dir="ltr"
-                                        required
-                                    />
-
-                                    <x-ui.input
-                                        id="location"
-                                        name="location"
-                                        :label="__('appraisal::ui.storage_location')"
-                                        maxlength="255"
-                                    />
-
-                                    <x-ui.textarea
-                                        id="asset-note"
-                                        name="note"
-                                        :label="__('appraisal::ui.asset_note')"
-                                        maxlength="5000"
-                                        rows="4"
-                                    />
-
-                                    <x-ui.checkbox
-                                        id="asset-agreement"
-                                        name="agreement"
-                                        :label="__('appraisal::ui.asset_agreement')"
-                                        :checked="in_array(
-                                            old('agreement'),
-                                            [1, '1', true],
-                                            true
-                                        )"
-                                        required
-                                    />
-
-                                    <div class="ui-form-actions">
-                                        <x-ui.button type="submit">
-                                            {{ __('appraisal::ui.register_asset_button') }}
-                                        </x-ui.button>
-                                    </div>
-                                </form>
-                            </section>
-                        @endif
-                    @endcan
-
-                    @can('appraisal.manage')
-                        <section class="ap-card">
-                            <h2>{{ __('appraisal::ui.reopen_case') }}</h2>
-
-                            <form
-                                method="POST"
-                                action="{{ route('panel.appraisal.reopen', $case) }}"
-                                class="ui-form-stack"
-                            >
-                                @csrf
-
-                                <x-ui.textarea
-                                    id="reason"
-                                    name="reason"
-                                    :label="__('appraisal::ui.reopen_reason')"
-                                    maxlength="2000"
-                                    rows="4"
-                                    required
-                                />
-
-                                <div class="ui-form-actions">
-                                    <x-ui.button
-                                        type="submit"
-                                        variant="secondary"
-                                    >
-                                        {{ __('appraisal::ui.create_review_revision') }}
-                                    </x-ui.button>
-                                </div>
-                            </form>
-                        </section>
-                    @endcan
-                @endif
+                @endcan
             @endif
 
             {{-- Internal case history --}}

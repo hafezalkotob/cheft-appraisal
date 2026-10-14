@@ -38,7 +38,7 @@ class CaseTrash
     }
 
     public function canDelete(Request $request, AppraisalCase $case, bool $staff,): bool {
-        if ($case->trashed() || $case->asset()->exists()) {
+        if ($case->trashed()) {
             return false;
         }
 
@@ -69,8 +69,7 @@ class CaseTrash
     ): bool {
         return $case->trashed()
             && $this->canAccess($user, $case)
-            && $user->can('appraisal.force-delete')
-            && ! $case->asset()->exists();
+            && $user->can('appraisal.force-delete');
     }
 
     public function canDeleteDirectly(AppraisalCase $case): bool
@@ -80,7 +79,6 @@ class CaseTrash
             && $case->first_assigned_at === null
             && ! $case->events()
                 ->where('action', 'assigned')
-                ->exists()
-            && ! $case->asset()->exists();
+                ->exists();
     }
 }

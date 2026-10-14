@@ -30,8 +30,6 @@ Route::middleware('web')->group(function () {
     Route::middleware(['auth', \App\Http\Middleware\RedirectRestrictedUser::class, 'can:panel.access'])
         ->prefix('panel/appraisal')->name('panel.appraisal.')->group(function () {
             Route::get('/', [StaffController::class, 'index'])->middleware('can:appraisal.view')->name('index');
-            Route::get('/assets', [StaffController::class, 'assets'])->middleware('can:appraisal.assets')->name('assets');
-            Route::get('/assets/{asset}', [StaffController::class, 'asset'])->middleware('can:appraisal.assets')->name('asset');
             Route::get('/messages', [StaffController::class, 'messages'])->middleware('can:appraisal.settings')->name('messages');
             Route::post('/messages/{message}/retry', [StaffController::class, 'retry'])->middleware(['can:appraisal.settings','throttle:10,1'])->name('messages.retry');
             Route::post('/settings', [SettingsController::class, 'update'])->middleware('can:appraisal.settings')->name('settings');
@@ -44,7 +42,6 @@ Route::middleware('web')->group(function () {
             Route::get('/cases/{case}/confirm', [StaffController::class, 'confirm'])->middleware('can:appraisal.review')->name('confirm');
             Route::post('/cases/{case}/finalize', [StaffController::class, 'finalize'])->middleware(['can:appraisal.review','throttle:10,1'])->name('finalize');
             Route::post('/cases/{case}/reopen', [StaffController::class, 'reopen'])->middleware('can:appraisal.manage')->name('reopen');
-            Route::post('/cases/{case}/asset', [StaffController::class, 'enterAsset'])->middleware('can:appraisal.assets')->name('enter-asset');
             Route::post('/cases/{case}/correspondences', [CorrespondenceController::class, 'expert',])->middleware(['can:appraisal.review','throttle:10,1',])->name('correspondences.store');
             Route::get('/correspondence-files/{file}', [CorrespondenceController::class, 'download',])->middleware('can:appraisal.view')->name('correspondence-files.download');
             Route::get('/trash', [TrashController::class, 'index',])->name('trash.index');

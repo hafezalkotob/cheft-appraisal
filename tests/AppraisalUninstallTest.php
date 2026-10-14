@@ -155,26 +155,6 @@ class AppraisalUninstallTest extends TestCase
             'bytes' => 7,
         ]);
 
-        $report = DB::table('appraisal_reports')->insertGetId([
-            'case_id' => $case,
-            'expert_id' => $this->userId,
-            'revision' => 0,
-            'fields' => '{}',
-            'decision' => 'approved',
-            'public_note' => 'Signed',
-            'digest' => str_repeat('a', 64),
-            'signed_at' => now(),
-        ]);
-
-        DB::table('appraisal_assets')->insert([
-            'number' => 'ASSET1',
-            'case_id' => $case,
-            'report_id' => $report,
-            'created_by' => $this->userId,
-            'snapshot' => '{}',
-            'media_snapshot' => '[]',
-            'entered_at' => now(),
-        ]);
 
         DB::table('settings')->insert([
             [
@@ -215,6 +195,8 @@ class AppraisalUninstallTest extends TestCase
 
     public function test_normal_uninstall_preserves_data_and_removes_only_published_resources(): void
     {
+        $this->createLegacyAssetsTable();
+
         app(Uninstaller::class)->execute(false);
 
         $this->assertFileDoesNotExist(
@@ -229,7 +211,7 @@ class AppraisalUninstallTest extends TestCase
         );
 
         $this->assertDatabaseHas('appraisal_assets', [
-            'number' => 'ASSET1',
+            'number' => 'LEGACY1',
         ]);
         $this->assertDatabaseHas('permissions', [
             'name' => 'appraisal.view',
@@ -250,6 +232,8 @@ class AppraisalUninstallTest extends TestCase
 
     public function test_purge_removes_owned_data_history_and_orphans_but_preserves_core_and_can_be_repeated(): void
     {
+        $this->createLegacyAssetsTable();
+
         $service = app(Uninstaller::class);
 
         $this->assertSame(
@@ -304,8 +288,9 @@ class AppraisalUninstallTest extends TestCase
         ])->assertSuccessful();
 
         foreach (Uninstaller::TABLES as $table) {
-            $this->assertTrue(Schema::hasTable($table), $table);
-            $this->assertSame(0, DB::table($table)->count());
+            if (Schema::hasTable($table)) {
+                $this->assertSame(0, DB::table($table)->count());
+            }
         }
     }
 
@@ -316,9 +301,6 @@ class AppraisalUninstallTest extends TestCase
             '--dry-run' => true,
         ])->assertSuccessful();
 
-        $this->assertDatabaseHas('appraisal_assets', [
-            'number' => 'ASSET1',
-        ]);
         $this->assertFileExists(
             public_path('vendor/cheft-appraisal/appraisal.css')
         );
@@ -351,9 +333,6 @@ class AppraisalUninstallTest extends TestCase
         $this->assertFileDoesNotExist(
             public_path('vendor/cheft-appraisal/appraisal.css')
         );
-        $this->assertDatabaseHas('appraisal_assets', [
-            'number' => 'ASSET1',
-        ]);
     }
 
     public function test_purge_command_succeeds_in_maintenance(): void
@@ -383,9 +362,6 @@ class AppraisalUninstallTest extends TestCase
             )
             ->assertFailed();
 
-        $this->assertDatabaseHas('appraisal_assets', [
-            'number' => 'ASSET1',
-        ]);
         $this->assertFileExists(
             storage_path('app/appraisal-private/orphan.jpg')
         );
@@ -490,9 +466,6 @@ class AppraisalUninstallTest extends TestCase
         $privatePath = storage_path('app/appraisal-private');
 
         $this->assertDirectoryExists($privatePath);
-        $this->assertDatabaseHas('appraisal_assets', [
-            'number' => 'ASSET1',
-        ]);
 
         $filesystem = new class extends Filesystem
         {
@@ -523,9 +496,6 @@ class AppraisalUninstallTest extends TestCase
                 [$normalizePath($privatePath)],
                 array_map($normalizePath, $filesystem->attempted)
             );
-            $this->assertDatabaseHas('appraisal_assets', [
-                'number' => 'ASSET1',
-            ]);
             $this->assertGreaterThan(
                 0,
                 DB::table('migrations')
@@ -540,6 +510,18 @@ class AppraisalUninstallTest extends TestCase
         }
 
         $this->fail('Filesystem failure was ignored.');
+    }
+
+    private function createLegacyAssetsTable(): void
+    {
+        Schema::create('appraisal_assets', function (Blueprint $table): void {
+            $table->id();
+            $table->string('number')->unique();
+        });
+
+        DB::table('appraisal_assets')->insert([
+            'number' => 'LEGACY1',
+        ]);
     }
 
     public function test_symlink_inside_private_storage_blocks_purge(): void

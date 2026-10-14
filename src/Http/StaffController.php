@@ -9,7 +9,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Cheft\Appraisal\Fields;
 use Cheft\Appraisal\Models\AppraisalCase;
-use Cheft\Appraisal\Models\Asset;
 use Cheft\Appraisal\Models\Message;
 use Cheft\Appraisal\Services\Workflow;
 use Cheft\Appraisal\Services\Otps;
@@ -39,7 +38,7 @@ class StaffController
     public function show(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
-        $case->load(['applicant', 'expert', 'media', 'reports.expert', 'events', 'responses', 'asset']);
+        $case->load(['applicant', 'expert', 'media', 'reports.expert', 'events', 'responses']);
         $experts = $r->user()->can('appraisal.manage') ? User::with('role.permissions')->whereNull('restricted_at')->get()->filter(fn ($u) => $u->hasPermission('appraisal.review')) : collect();
         return view('appraisal::case', ['case' => $case, 'staff' => true, 'experts' => $experts]);
     }
@@ -269,40 +268,11 @@ class StaffController
         $r->validate(['reason' => 'required|string|max:2000']);
         DB::transaction(function () use ($r, $case) {
             $case = AppraisalCase::whereKey($case->id)->lockForUpdate()->firstOrFail();
-            abort_unless($case->status === 'finalized' && ! $case->asset()->exists() && $case->expert_id, 409);
+            abort_unless($case->status === 'finalized' && $case->expert_id, 409);
             $case->update(['status' => 'assigned', 'revision' => $case->revision + 1, 'finalized_at' => null]);
             app(Workflow::class)->event($case, 'reopened', ['reason' => $r->input('reason')], $r->user()->id);
         });
         return back()->with('status', __('appraisal::ui.case_reopened'));
-    }
-
-    public function assets()
-    {
-        return view('appraisal::assets', ['assets' => Asset::latest()->paginate(25)]);
-    }
-
-    public function asset(Request $r, Asset $asset)
-    {
-        return view('appraisal::asset', ['asset' => $asset->load(['appraisalCase.media', 'report.expert'])]);
-    }
-
-    public function enterAsset(Request $r, AppraisalCase $case)
-    {
-        $this->access($r, $case);
-        $data = $r->validate([
-            'number' => ['required','string','max:64','regex:/\A[A-Za-z0-9_-]+\z/','unique:appraisal_assets,number'],
-            'location' => 'nullable|string|max:255', 'note' => 'nullable|string|max:5000',
-            'agreement' => 'accepted',
-        ]);
-        try { $asset = app(Workflow::class)->enterAsset($r, $case, $data); }
-        catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
-            throw ValidationException::withMessages([
-                'number' => __('appraisal::ui.asset_number_taken'),
-            ]);
-        }
-        return redirect()
-            ->route('panel.appraisal.asset', $asset)
-            ->with('status', __('appraisal::ui.asset_registered'));
     }
 
     public function messages()

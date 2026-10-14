@@ -58,14 +58,6 @@ return new class extends Migration {
             $t->string('choice', 20); $t->text('comment')->nullable(); $t->timestamps();
             $t->unique(['report_id', 'applicant_id']);
         });
-        Schema::create('appraisal_assets', function (Blueprint $t) {
-            $t->id(); $t->string('number', 64)->unique();
-            $t->foreignId('case_id')->unique()->constrained('appraisal_cases')->restrictOnDelete();
-            $t->foreignId('report_id')->constrained('appraisal_reports')->restrictOnDelete();
-            $t->foreignId('created_by')->constrained('users')->restrictOnDelete();
-            $t->json('snapshot'); $t->json('media_snapshot'); $t->string('location')->nullable();
-            $t->text('note')->nullable(); $t->timestamp('entered_at'); $t->timestamps();
-        });
         Schema::create('appraisal_messages', function (Blueprint $t) {
             $t->id(); $t->string('event', 30); $t->string('mobile', 20);
             $t->foreignId('case_id')->nullable()->constrained('appraisal_cases')->nullOnDelete();
@@ -77,7 +69,7 @@ return new class extends Migration {
 
     public function down(): void
     {
-        foreach (['messages', 'assets', 'responses', 'events', 'otps', 'reports', 'media', 'cases', 'applicants'] as $table) {
+        foreach (['messages', 'responses', 'events', 'otps', 'reports', 'media', 'cases', 'applicants'] as $table) {
             Schema::dropIfExists('appraisal_'.$table);
         }
     }

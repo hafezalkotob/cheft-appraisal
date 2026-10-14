@@ -11,7 +11,6 @@ return [
         'appraisal.view',
         'appraisal.manage',
         'appraisal.review',
-        'appraisal.assets',
         'appraisal.settings',
         'appraisal.delete',
         'appraisal.restore',

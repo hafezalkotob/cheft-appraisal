@@ -126,15 +126,6 @@ class AppraisalServiceProvider extends ServiceProvider
                             'permission' => 'appraisal.view',
                         ],
                         [
-                            'label' => 'appraisal::ui.assets',
-                            'route' => 'panel.appraisal.assets',
-                            'active' => [
-                                'panel.appraisal.assets',
-                                'panel.appraisal.asset',
-                            ],
-                            'permission' => 'appraisal.assets',
-                        ],
-                        [
                             'label' => 'appraisal::ui.messages',
                             'route' => 'panel.appraisal.messages',
                             'active' => 'panel.appraisal.messages*',
@@ -156,7 +147,6 @@ class AppraisalServiceProvider extends ServiceProvider
             'appraisal.view' => 'permission_view',
             'appraisal.manage' => 'permission_manage',
             'appraisal.review' => 'permission_review',
-            'appraisal.assets' => 'permission_assets',
             'appraisal.settings' => 'permission_settings',
             'appraisal.delete' => 'permission_delete',
             'appraisal.restore' => 'permission_restore',
