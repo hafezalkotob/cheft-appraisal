@@ -103,23 +103,6 @@ return new class extends Migration {
             $t->timestamps();
         });
 
-        Schema::create('appraisal_events', function (Blueprint $t) {
-            $t->id();
-
-            $t->foreignId('case_id')
-                ->constrained('appraisal_cases')
-                ->restrictOnDelete();
-
-            $t->foreignId('actor_id')
-                ->nullable()
-                ->constrained('users')
-                ->nullOnDelete();
-
-            $t->string('action', 50);
-            $t->json('details')->nullable();
-            $t->timestamp('created_at');
-        });
-
         Schema::create('appraisal_responses', function (Blueprint $t) {
             $t->id();
 
@@ -160,7 +143,7 @@ return new class extends Migration {
     public function down(): void
     {
         foreach (
-            ['messages', 'responses', 'events', 'otps', 'reports', 'media', 'cases']
+            ['messages', 'responses', 'otps', 'reports', 'media', 'cases']
             as $table
         ) {
             Schema::dropIfExists('appraisal_'.$table);

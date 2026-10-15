@@ -11,7 +11,6 @@
 
         foreach ([
             'js_save_review_first',
-            'js_copy_declaration_confirm',
             'js_invalid_server_response',
             'js_upload_failed',
             'js_network_error',

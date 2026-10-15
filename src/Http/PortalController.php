@@ -188,13 +188,6 @@ class PortalController
                 $lockedCase->save();
 
                 if ($submitting) {
-                    app(Workflow::class)->event(
-                        $lockedCase,
-                        $previousStatus === 'draft'
-                            ? 'submitted'
-                            : 'information_completed'
-                    );
-
                     app(Sms::class)->enqueue(
                         'submitted',
                         $lockedCase
@@ -258,15 +251,6 @@ class PortalController
                     'case_id' => $lockedCase->id,
                     'report_id' => $report->id,
                 ]);
-
-                app(Workflow::class)->event(
-                    $lockedCase,
-                    'applicant_response',
-                    [
-                        'choice' => $data['choice'],
-                    ],
-                    $lockedCase->user_id
-                );
             });
         } catch (ValidationException $exception) {
             throw $exception->redirectTo(

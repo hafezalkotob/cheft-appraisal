@@ -68,7 +68,6 @@ class CaseDeletion
             'appraisal_reports',
             'appraisal_media',
             'appraisal_otps',
-            'appraisal_events',
             'appraisal_messages',
         ] as $table) {
             DB::table($table)

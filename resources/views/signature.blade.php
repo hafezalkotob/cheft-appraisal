@@ -45,10 +45,6 @@
                 <p class="ap-pre">{{ $case->internal_note ?: '—' }}</p>
             </section>
 
-            @include('appraisal::comparison', [
-                'finalFields' => $case->review ?? [],
-            ])
-
             <section class="ap-card">
                 <h2>{{ __('appraisal::ui.finalize_with_otp') }}</h2>
 

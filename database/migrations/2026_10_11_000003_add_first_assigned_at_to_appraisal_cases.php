@@ -23,16 +23,7 @@ return new class extends Migration
                         'reviewing',
                         'needs_information',
                         'finalized',
-                    ])
-                    ->orWhereExists(function ($events) {
-                        $events->selectRaw('1')
-                            ->from('appraisal_events')
-                            ->whereColumn(
-                                'appraisal_events.case_id',
-                                'appraisal_cases.id'
-                            )
-                            ->where('appraisal_events.action', 'assigned');
-                    });
+                    ]);
             })
             ->update([
                 'first_assigned_at' => DB::raw('updated_at'),

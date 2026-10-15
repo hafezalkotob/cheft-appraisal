@@ -52,40 +52,6 @@ function initializeAppraisal() {
       }
     });
 
-  document.querySelector('[data-copy-declared]')
-    ?.addEventListener('click', event => {
-      event.preventDefault();
-
-      if (!confirm(t('js_copy_declaration_confirm'))) {
-        return;
-      }
-
-      const source = document.getElementById(
-        event.currentTarget.dataset.copyDeclared
-      );
-
-      if (!source || !reviewForm) {
-        return;
-      }
-
-      let values;
-
-      try {
-        values = JSON.parse(source.textContent);
-      } catch (error) {
-        console.error('Appraisal declaration could not be read.', error);
-        return;
-      }
-
-      reviewForm.querySelectorAll('[name^="fields["]')
-        .forEach(input => {
-          const key = input.name.slice(7, -1);
-          input.value = values[key] ?? '';
-        });
-
-      reviewDirty = true;
-    });
-
   document.querySelectorAll('[data-print]').forEach(button => {
     button.addEventListener('click', () => window.print());
   });

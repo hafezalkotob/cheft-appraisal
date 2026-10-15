@@ -7,7 +7,6 @@ use Cheft\Appraisal\Models\Message;
 use Cheft\Appraisal\Models\Otp;
 use Cheft\Appraisal\Services\FileCleanup;
 use Cheft\Appraisal\Services\Sms;
-use Cheft\Appraisal\Services\Workflow;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -70,15 +69,6 @@ class Maintain extends Command
                 ) {
                     return false;
                 }
-
-                app(Workflow::class)->event(
-                    $locked,
-                    'trashed',
-                    [
-                        'sender_type' => 'system',
-                        'reason' => 'abandoned_draft',
-                    ]
-                );
 
                 DB::table('appraisal_otps')
                     ->where('case_id', $locked->id)

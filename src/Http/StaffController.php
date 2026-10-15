@@ -20,27 +20,78 @@ class StaffController
     public function access(Request $r, AppraisalCase $case): void
     {
         abort_unless($r->user()?->can('appraisal.view') && (
-            $r->user()->can('appraisal.manage') || (int) $case->expert_id === (int) $r->user()->id
+            $r->user()->can('appraisal.manage')
+            || (int) $case->expert_id === (int) $r->user()->id
         ), 403);
+
         abort_if($case->status === 'draft', 404);
     }
 
     public function index(Request $r)
     {
-        $r->validate(['q' => 'nullable|string|max:100', 'status' => ['nullable', Rule::in(['submitted','assigned','reviewing','needs_information','finalized'])]]);
-        $query = AppraisalCase::where('status', '!=', 'draft')->with(['user', 'expert']);
-        if (! $r->user()->can('appraisal.manage')) { $query->where('expert_id', $r->user()->id); }
-        if ($r->filled('q')) { $query->where('tracking', $r->input('q')); }
-        if ($r->filled('status')) { $query->where('status', $r->input('status')); }
-        return view('appraisal::index', ['cases' => $query->latest()->paginate(25)->withQueryString(), 'staff' => true]);
+        $r->validate([
+            'q' => 'nullable|string|max:100',
+            'status' => [
+                'nullable',
+                Rule::in([
+                    'submitted',
+                    'assigned',
+                    'reviewing',
+                    'needs_information',
+                    'finalized',
+                ]),
+            ],
+        ]);
+
+        $query = AppraisalCase::where('status', '!=', 'draft')
+            ->with(['user', 'expert']);
+
+        if (! $r->user()->can('appraisal.manage')) {
+            $query->where('expert_id', $r->user()->id);
+        }
+
+        if ($r->filled('q')) {
+            $query->where('tracking', $r->input('q'));
+        }
+
+        if ($r->filled('status')) {
+            $query->where('status', $r->input('status'));
+        }
+
+        return view('appraisal::index', [
+            'cases' => $query->latest()
+                ->paginate(25)
+                ->withQueryString(),
+            'staff' => true,
+        ]);
     }
 
     public function show(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
-        $case->load(['user', 'expert', 'media', 'reports.expert', 'events', 'responses']);
-        $experts = $r->user()->can('appraisal.manage') ? User::with('role.permissions')->whereNull('restricted_at')->get()->filter(fn ($u) => $u->hasPermission('appraisal.review')) : collect();
-        return view('appraisal::case', ['case' => $case, 'staff' => true, 'experts' => $experts]);
+
+        $case->load([
+            'user',
+            'expert',
+            'media',
+            'reports.expert',
+            'responses',
+        ]);
+
+        $experts = $r->user()->can('appraisal.manage')
+            ? User::with('role.permissions')
+                ->whereNull('restricted_at')
+                ->get()
+                ->filter(
+                    fn ($user) => $user->hasPermission('appraisal.review')
+                )
+            : collect();
+
+        return view('appraisal::case', [
+            'case' => $case,
+            'staff' => true,
+            'experts' => $experts,
+        ]);
     }
 
     public function assign(Request $r, AppraisalCase $case)
@@ -73,22 +124,24 @@ class StaffController
                 ]);
             }
 
-            DB::transaction(function () use ($r, $case, $expert) {
+            DB::transaction(function () use ($case, $expert) {
                 $lockedCase = AppraisalCase::whereKey($case->id)
                     ->lockForUpdate()
                     ->firstOrFail();
 
                 abort_unless(
-                    in_array($lockedCase->status, [
-                        'submitted',
-                        'assigned',
-                        'reviewing',
-                        'needs_information',
-                    ], true),
+                    in_array(
+                        $lockedCase->status,
+                        [
+                            'submitted',
+                            'assigned',
+                            'reviewing',
+                            'needs_information',
+                        ],
+                        true
+                    ),
                     409
                 );
-
-                $previousExpert = $lockedCase->expert_id;
 
                 $lockedCase->update([
                     'expert_id' => $expert->id,
@@ -102,16 +155,6 @@ class StaffController
 
                     'revision' => $lockedCase->revision + 1,
                 ]);
-
-                app(Workflow::class)->event(
-                    $lockedCase,
-                    'assigned',
-                    [
-                        'from' => $previousExpert,
-                        'to' => $expert->id,
-                    ],
-                    $r->user()->id
-                );
             });
         } catch (ValidationException $exception) {
             throw $exception->redirectTo($destination);
@@ -125,29 +168,54 @@ class StaffController
     public function review(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
+
         $fields = Fields::validate($r);
+
         $data = $r->validate([
-            'decision' => ['nullable', Rule::in(['approved','rejected'])],
-            'public_note' => 'nullable|string|max:10000', 'internal_note' => 'nullable|string|max:10000',
+            'decision' => [
+                'nullable',
+                Rule::in(['approved', 'rejected']),
+            ],
+            'public_note' => 'nullable|string|max:10000',
+            'internal_note' => 'nullable|string|max:10000',
             'revision' => 'required|integer|min:0',
         ]);
+
         DB::transaction(function () use ($r, $case, $fields, $data) {
-            $case = AppraisalCase::whereKey($case->id)->lockForUpdate()->firstOrFail();
-            abort_unless(app(Workflow::class)->canReview($r->user(), $case), 403);
-            abort_unless(in_array($case->status, ['assigned','reviewing']), 409);
+            $case = AppraisalCase::whereKey($case->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                app(Workflow::class)->canReview($r->user(), $case),
+                403
+            );
+
+            abort_unless(
+                in_array($case->status, ['assigned', 'reviewing']),
+                409
+            );
+
             if ((int) $data['revision'] !== (int) $case->revision) {
                 throw ValidationException::withMessages([
                     'revision' => __('appraisal::ui.case_revision_changed'),
                 ]);
             }
+
             $case->update([
-                'review' => $fields, 'decision' => $data['decision'] ?? null,
-                'public_note' => $data['public_note'] ?? null, 'internal_note' => $data['internal_note'] ?? null,
-                'revision' => $case->revision + 1, 'status' => 'reviewing',
+                'review' => $fields,
+                'decision' => $data['decision'] ?? null,
+                'public_note' => $data['public_note'] ?? null,
+                'internal_note' => $data['internal_note'] ?? null,
+                'revision' => $case->revision + 1,
+                'status' => 'reviewing',
             ]);
-            app(Workflow::class)->event($case, 'review_saved', ['revision' => $case->revision], $r->user()->id);
         });
-        return back()->with('status', __('appraisal::ui.review_draft_saved'));
+
+        return back()->with(
+            'status',
+            __('appraisal::ui.review_draft_saved')
+        );
     }
 
     public function information(Request $r, AppraisalCase $case)
@@ -185,36 +253,90 @@ class StaffController
     public function signature(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
-        abort_unless(app(Workflow::class)->canReview($r->user(), $case), 403);
-        if (! in_array($case->status, ['assigned','reviewing']) || ! $case->review || ! $case->decision || ! $case->public_note) {
+
+        abort_unless(
+            app(Workflow::class)->canReview($r->user(), $case),
+            403
+        );
+
+        if (
+            ! in_array($case->status, ['assigned', 'reviewing'])
+            || ! $case->review
+            || ! $case->decision
+            || ! $case->public_note
+        ) {
             throw ValidationException::withMessages([
-                'review' => __('appraisal::ui.review_required_before_signature'),
+                'review' => __(
+                    'appraisal::ui.review_required_before_signature'
+                ),
             ]);
         }
+
         if (! $r->user()->mobile_verified_at) {
             throw ValidationException::withMessages([
-                'mobile' => __('appraisal::ui.expert_mobile_verification_required'),
+                'mobile' => __(
+                    'appraisal::ui.expert_mobile_verification_required'
+                ),
             ]);
         }
-        $otp = app(Otps::class)->issue($r, 'signature', \App\Support\MobileNumber::normalize($r->user()->mobile), $r->user()->id, $case->id, app(Workflow::class)->digest($case));
-        $r->session()->put('appraisal_signature.'.$case->id, $otp->id);
-        return redirect()->route('panel.appraisal.confirm', $case);
+
+        $otp = app(Otps::class)->issue(
+            $r,
+            'signature',
+            \App\Support\MobileNumber::normalize($r->user()->mobile),
+            $r->user()->id,
+            $case->id,
+            app(Workflow::class)->digest($case)
+        );
+
+        $r->session()->put(
+            'appraisal_signature.'.$case->id,
+            $otp->id
+        );
+
+        return redirect()->route(
+            'panel.appraisal.confirm',
+            $case
+        );
     }
 
     public function confirm(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
-        abort_unless(app(Workflow::class)->canReview($r->user(), $case), 403);
-        $challenge = $r->session()->get('appraisal_signature.'.$case->id);
-        $otp = $challenge ? \Cheft\Appraisal\Models\Otp::find($challenge) : null;
-        if (! $otp || $otp->used_at || $otp->expires_at->isPast() ||
-            $otp->digest !== app(Workflow::class)->digest($case) ||
-            $case->status === 'finalized' || (int) $otp->user_id !== (int) $r->user()->id) {
+
+        abort_unless(
+            app(Workflow::class)->canReview($r->user(), $case),
+            403
+        );
+
+        $challenge = $r->session()->get(
+            'appraisal_signature.'.$case->id
+        );
+
+        $otp = $challenge
+            ? \Cheft\Appraisal\Models\Otp::find($challenge)
+            : null;
+
+        if (
+            ! $otp
+            || $otp->used_at
+            || $otp->expires_at->isPast()
+            || $otp->digest !== app(Workflow::class)->digest($case)
+            || $case->status === 'finalized'
+            || (int) $otp->user_id !== (int) $r->user()->id
+        ) {
             return redirect()
                 ->route('panel.appraisal.show', $case)
-                ->with('status', __('appraisal::ui.signature_challenge_changed'));
+                ->with(
+                    'status',
+                    __('appraisal::ui.signature_challenge_changed')
+                );
         }
-        return view('appraisal::signature', compact('case', 'challenge'));
+
+        return view(
+            'appraisal::signature',
+            compact('case', 'challenge')
+        );
     }
 
     public function finalize(Request $r, AppraisalCase $case)
@@ -265,14 +387,28 @@ class StaffController
     public function reopen(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
-        $r->validate(['reason' => 'required|string|max:2000']);
-        DB::transaction(function () use ($r, $case) {
-            $case = AppraisalCase::whereKey($case->id)->lockForUpdate()->firstOrFail();
-            abort_unless($case->status === 'finalized' && $case->expert_id, 409);
-            $case->update(['status' => 'assigned', 'revision' => $case->revision + 1, 'finalized_at' => null]);
-            app(Workflow::class)->event($case, 'reopened', ['reason' => $r->input('reason')], $r->user()->id);
+
+        DB::transaction(function () use ($case) {
+            $case = AppraisalCase::whereKey($case->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                $case->status === 'finalized' && $case->expert_id,
+                409
+            );
+
+            $case->update([
+                'status' => 'assigned',
+                'revision' => $case->revision + 1,
+                'finalized_at' => null,
+            ]);
         });
-        return back()->with('status', __('appraisal::ui.case_reopened'));
+
+        return back()->with(
+            'status',
+            __('appraisal::ui.case_reopened')
+        );
     }
 
     public function messages()
@@ -287,11 +423,24 @@ class StaffController
     public function retry(Request $r, Message $message)
     {
         DB::transaction(function () use ($message) {
-            $locked = Message::whereKey($message->id)->lockForUpdate()->firstOrFail();
-            abort_unless(in_array($locked->status, ['failed','uncertain']), 409);
-            $locked->update(['status' => 'pending', 'attempts' => 0, 'available_at' => now()]);
+            $locked = Message::whereKey($message->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                in_array($locked->status, ['failed', 'uncertain']),
+                409
+            );
+
+            $locked->update([
+                'status' => 'pending',
+                'attempts' => 0,
+                'available_at' => now(),
+            ]);
         });
+
         app(Sms::class)->deliver($message->fresh());
+
         return back()->with(
             'status',
             __('appraisal::ui.sms_retry_done')

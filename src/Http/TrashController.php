@@ -4,7 +4,6 @@ namespace Cheft\Appraisal\Http;
 
 use Cheft\Appraisal\Models\AppraisalCase;
 use Cheft\Appraisal\Services\CaseTrash;
-use Cheft\Appraisal\Services\Workflow;
 use Cheft\Appraisal\Services\CaseDeletion;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -82,13 +81,6 @@ class TrashController
                     // Applicants can only delete cases eligible for direct deletion.
                     abort_unless($staff, 403);
 
-                    app(Workflow::class)->event(
-                        $lockedCase,
-                        'trashed',
-                        ['sender_type' => 'staff'],
-                        $request->user()->id
-                    );
-
                     DB::table('appraisal_otps')
                         ->where('case_id', $lockedCase->id)
                         ->whereNull('used_at')
@@ -147,13 +139,6 @@ class TrashController
             $lockedCase->restore();
             $lockedCase->revision++;
             $lockedCase->save();
-
-            app(Workflow::class)->event(
-                $lockedCase,
-                'restored',
-                [],
-                $request->user()->id
-            );
         });
 
         return redirect()

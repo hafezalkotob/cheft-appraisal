@@ -25,6 +25,15 @@
         );
 
         $applicantName = $case->user?->name ?: $applicantName;
+
+        $expertDisplayName = trim(
+            ($case->expert?->first_name ?? '')
+            .' '.
+            ($case->expert?->last_name ?? '')
+        );
+
+        $expertDisplayName = $case->expert?->name
+            ?: $expertDisplayName;
     @endphp
 
     <div class="ap-module">
@@ -70,8 +79,15 @@
 
                     <p>
                         {{ __('appraisal::ui.responsible_expert') }}:
-                        {{ $case->expert?->name
-                            ?: __('appraisal::ui.unassigned') }}
+
+                        {{ $case->expert
+                            ? (
+                                $expertDisplayName
+                                ?: \App\Support\MobileNumber::display(
+                                    $case->expert->mobile
+                                )
+                            )
+                            : __('appraisal::ui.unassigned') }}
                     </p>
                 @endif
 
@@ -277,16 +293,6 @@
                     @endif
                 @endcan
 
-                <details class="ap-card" open>
-                    <summary>
-                        {{ __('appraisal::ui.compare_information') }}
-                    </summary>
-
-                    @include('appraisal::comparison', [
-                        'finalFields' => $case->review ?? [],
-                    ])
-                </details>
-
                 {{-- Expert report draft --}}
                 @if ($reviewEditable)
                     <form
@@ -301,34 +307,6 @@
                             name="revision"
                             value="{{ $case->revision }}"
                         >
-
-                        <section class="ap-card">
-                            <h2>{{ __('appraisal::ui.review_draft') }}</h2>
-
-                            <p>{{ __('appraisal::ui.copy_declaration_hint') }}</p>
-
-                            <div class="ui-form-actions">
-                                <x-ui.button
-                                    type="button"
-                                    variant="secondary"
-                                    data-copy-declared="ap-declared-data"
-                                >
-                                    {{ __('appraisal::ui.copy_declaration') }}
-                                </x-ui.button>
-                            </div>
-
-                            <script
-                                type="application/json"
-                                nonce="{{ $cspNonce ?? '' }}"
-                                id="ap-declared-data"
-                            >{!! json_encode(
-                                $case->declared,
-                                JSON_HEX_TAG
-                                    | JSON_HEX_AMP
-                                    | JSON_HEX_APOS
-                                    | JSON_HEX_QUOT
-                            ) !!}</script>
-                        </section>
 
                         @include('appraisal::fields', [
                             'formId' => 'review',
@@ -457,18 +435,21 @@
                     <p class="ap-pre">{{ $report->public_note }}</p>
 
                     @unless ($staff)
-                        @include('appraisal::comparison', [
-                            'finalFields' => $report->fields,
-                            'finalLabel' => __(
-                                'appraisal::ui.final_report_fields'
-                            ),
+                        @include('appraisal::report-fields', [
+                            'fields' => $report->fields,
                         ])
                     @endunless
 
                     @if ($staff)
                         <p>
                             {{ __('appraisal::ui.expert') }}:
-                            {{ $report->expert?->name }}
+                            {{ $report->expert?->name
+                                ?: trim(
+                                    ($report->expert?->first_name ?? '')
+                                    .' '.
+                                    ($report->expert?->last_name ?? '')
+                                )
+                                ?: __('users.no_name') }}
 
                             ·
 
@@ -507,8 +488,8 @@
 
                                 <p class="ap-pre">{{ $previous->public_note }}</p>
 
-                                @include('appraisal::comparison', [
-                                    'finalFields' => $previous->fields,
+                                @include('appraisal::report-fields', [
+                                    'fields' => $previous->fields,
                                 ])
 
                                 <p class="ap-pre">{{ $previous->internal_note }}</p>
@@ -628,40 +609,6 @@
                         </form>
                     </section>
                 @endcan
-            @endif
-
-            {{-- Internal case history --}}
-            @if ($staff)
-                <details class="ap-card">
-                    <summary>{{ __('appraisal::ui.case_history') }}</summary>
-
-                    <ul>
-                        @foreach ($case->events as $event)
-                            <li>
-                                <bdi dir="ltr">
-                                    {{ app(\App\Support\DatePresenter::class)
-                                        ->dateTime($event->created_at) }}
-                                </bdi>
-
-                                — {{ $event->action }}
-
-                                — {{ __('appraisal::ui.actor') }}:
-
-                                {{ $event->actor_id
-                                    ?? __('appraisal::ui.applicant') }}
-
-                                @if ($event->details)
-                                    <code>
-                                        {{ json_encode(
-                                            $event->details,
-                                            JSON_UNESCAPED_UNICODE
-                                        ) }}
-                                    </code>
-                                @endif
-                            </li>
-                        @endforeach
-                    </ul>
-                </details>
             @endif
         </x-ui.page>
     </div>

@@ -138,12 +138,31 @@
 
                         @if ($staff)
                             <td>
-                                {{ $item->user?->name ?: $item->user?->mobile ?: '—' }}
+                                {{ $item->user?->name
+                                    ?: $item->user?->mobile
+                                    ?: '—' }}
                             </td>
 
                             <td>
-                                {{ $item->expert?->name
-                                    ?: __('appraisal::ui.unassigned') }}
+                                @php
+                                    $expertDisplayName = trim(
+                                        ($item->expert?->first_name ?? '')
+                                        .' '.
+                                        ($item->expert?->last_name ?? '')
+                                    );
+
+                                    $expertDisplayName = $item->expert?->name
+                                        ?: $expertDisplayName;
+                                @endphp
+
+                                {{ $item->expert
+                                    ? (
+                                        $expertDisplayName
+                                        ?: \App\Support\MobileNumber::display(
+                                            $item->expert->mobile
+                                        )
+                                    )
+                                    : __('appraisal::ui.unassigned') }}
                             </td>
                         @endif
 

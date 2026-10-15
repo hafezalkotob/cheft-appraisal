@@ -172,33 +172,6 @@ class CorrespondenceService
                 $lockedCase->revision++;
                 $lockedCase->save();
 
-                app(Workflow::class)->event(
-                    $lockedCase,
-                    $kind === 'information_request'
-                        ? 'information_requested'
-                        : 'correspondence_sent',
-                    [
-                        'correspondence_id' => $message->id,
-                        'sender_type' => $message->sender_type,
-                        'attachment_count' => count($storedPaths),
-                    ],
-                    $user->id
-                );
-
-                if (
-                    ! $staff
-                    && $previousStatus === 'needs_information'
-                ) {
-                    app(Workflow::class)->event(
-                        $lockedCase,
-                        'information_completed',
-                        [
-                            'correspondence_id' => $message->id,
-                        ],
-                        $user->id
-                    );
-                }
-
                 if (
                     $kind === 'information_request'
                     && $previousStatus !== 'needs_information'

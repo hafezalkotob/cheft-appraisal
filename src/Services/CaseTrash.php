@@ -37,7 +37,11 @@ class CaseTrash
             );
     }
 
-    public function canDelete(Request $request, AppraisalCase $case, bool $staff,): bool {
+    public function canDelete(
+        Request $request,
+        AppraisalCase $case,
+        bool $staff,
+    ): bool {
         if ($case->trashed()) {
             return false;
         }
@@ -64,8 +68,8 @@ class CaseTrash
     }
 
     public function canForceDelete(
-        ?\App\Models\User $user,
-        \Cheft\Appraisal\Models\AppraisalCase $case
+        ?User $user,
+        AppraisalCase $case
     ): bool {
         return $case->trashed()
             && $this->canAccess($user, $case)
@@ -76,9 +80,6 @@ class CaseTrash
     {
         return in_array($case->status, ['draft', 'submitted'], true)
             && $case->expert_id === null
-            && $case->first_assigned_at === null
-            && ! $case->events()
-                ->where('action', 'assigned')
-                ->exists();
+            && $case->first_assigned_at === null;
     }
 }
