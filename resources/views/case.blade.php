@@ -19,10 +19,12 @@
         );
 
         $applicantName = trim(
-            ($case->applicant?->first_name ?? '')
+            ($case->user?->first_name ?? '')
             .' '.
-            ($case->applicant?->last_name ?? '')
+            ($case->user?->last_name ?? '')
         );
+
+        $applicantName = $case->user?->name ?: $applicantName;
     @endphp
 
     <div class="ap-module">
@@ -54,7 +56,7 @@
                         ·
 
                         <bdi dir="ltr">
-                            {{ \App\Support\MobileNumber::display($case->applicant?->mobile) }}
+                            {{ \App\Support\MobileNumber::display($case->user?->mobile) }}
                         </bdi>
 
                         ·
@@ -97,15 +99,14 @@
                 @php
                     $applicantValues = array_replace(
                         [
-                            'owner_first_name' => $case->applicant->first_name
-                                ?? auth()->user()?->first_name
+                            'owner_first_name' => auth()->user()?->first_name
                                 ?? '',
 
-                            'owner_last_name' => $case->applicant->last_name
-                                ?? auth()->user()?->last_name
+                            'owner_last_name' => auth()->user()?->last_name
                                 ?? '',
 
-                            'owner_mobile' => $case->applicant->mobile ?? '',
+                            'owner_mobile' => auth()->user()?->mobile
+                                ?? '',
 
                             'owner_email' => auth()->user()?->email ?? '',
 

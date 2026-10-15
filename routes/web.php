@@ -5,13 +5,13 @@ use Cheft\Appraisal\Http\PortalController;
 use Cheft\Appraisal\Http\StaffController;
 use Cheft\Appraisal\Http\MediaController;
 use Cheft\Appraisal\Http\SettingsController;
-use Cheft\Appraisal\Http\ApplicantSession;
+use Cheft\Appraisal\Http\EnsureAppraisalUser;
 use Cheft\Appraisal\Http\CorrespondenceController;
 use Cheft\Appraisal\Http\TrashController;
 
 Route::middleware('web')->group(function () {
     Route::prefix('appraisal')->name('appraisal.')->group(function () {
-        Route::middleware(ApplicantSession::class)->group(function () {
+        Route::middleware(['auth', EnsureAppraisalUser::class])->group(function () {
             Route::get('/', [PortalController::class, 'index'])->name('index');
             Route::post('/cases', [PortalController::class, 'create'])->middleware('throttle:10,60')->name('create');
             Route::get('/cases/{case}', [PortalController::class, 'show'])->name('show');

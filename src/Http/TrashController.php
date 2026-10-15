@@ -22,7 +22,7 @@ class TrashController
         );
 
         $query = AppraisalCase::onlyTrashed()
-            ->with(['applicant', 'expert']);
+            ->with(['user', 'expert']);
 
         if (! $request->user()->can('appraisal.manage')) {
             $query->where('expert_id', $request->user()->id);

@@ -47,10 +47,10 @@ class CaseTrash
                 && $request->user()->can('appraisal.delete');
         }
 
-        $applicant = $request->attributes->get('applicant');
+        $user = $request->user();
 
-        return $applicant
-            && (int) $case->applicant_id === (int) $applicant->id
+        return $user
+            && (int) $case->user_id === (int) $user->id
             && $this->canDeleteDirectly($case);
     }
 

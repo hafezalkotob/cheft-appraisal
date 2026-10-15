@@ -37,7 +37,7 @@ class Sms
     public function enqueue(string $event, $case): void
     {
         Message::create([
-            'event' => $event, 'mobile' => $case->applicant->mobile, 'case_id' => $case->id,
+            'event' => $event, 'mobile' => $case->user->mobile, 'case_id' => $case->id,
             'payload' => ['tracking' => $case->tracking], 'available_at' => now(),
         ]);
     }

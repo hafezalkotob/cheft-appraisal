@@ -136,13 +136,8 @@ class AppraisalUninstallTest extends TestCase
             'role_id' => $this->roleId,
         ]);
 
-        $applicant = DB::table('appraisal_applicants')->insertGetId([
-            'mobile' => '+989121234567',
-            'user_id' => $this->userId,
-        ]);
-
         $case = DB::table('appraisal_cases')->insertGetId([
-            'applicant_id' => $applicant,
+            'user_id' => $this->userId,
             'tracking' => 'UNINSTALL1',
             'declared' => '{}',
         ]);
@@ -154,7 +149,6 @@ class AppraisalUninstallTest extends TestCase
             'name' => 'photo.jpg',
             'bytes' => 7,
         ]);
-
 
         DB::table('settings')->insert([
             [

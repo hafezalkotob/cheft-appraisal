@@ -138,11 +138,7 @@
 
                         @if ($staff)
                             <td>
-                                {{ trim(
-                                    ($item->applicant?->first_name ?? '')
-                                    .' '.
-                                    ($item->applicant?->last_name ?? '')
-                                ) ?: '—' }}
+                                {{ $item->user?->name ?: $item->user?->mobile ?: '—' }}
                             </td>
 
                             <td>

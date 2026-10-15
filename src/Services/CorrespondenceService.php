@@ -101,35 +101,22 @@ class CorrespondenceService
                     403
                 );
 
-                $applicant = $staff
-                    ? null
-                    : $request->attributes->get('applicant');
-
                 $user = $request->user();
 
-                if ($staff) {
-                    $senderName = trim(
-                        ($user->first_name ?? '')
-                        .' '.
-                        ($user->last_name ?? '')
-                    );
+                abort_unless($user, 401);
 
-                    $senderName = $user->name
-                        ?: ($senderName ?: $user->mobile);
-                } else {
-                    $senderName = trim(
-                        ($applicant->first_name ?? '')
-                        .' '.
-                        ($applicant->last_name ?? '')
-                    );
+                $senderName = trim(
+                    ($user->first_name ?? '')
+                    .' '.
+                    ($user->last_name ?? '')
+                );
 
-                    $senderName = $senderName ?: $applicant->mobile;
-                }
+                $senderName = $user->name
+                    ?: ($senderName ?: ($user->mobile ?? ''));
 
                 $message = Correspondence::create([
                     'case_id' => $lockedCase->id,
-                    'user_id' => $user?->id,
-                    'applicant_id' => $applicant?->id,
+                    'user_id' => $user->id,
                     'sender_type' => $staff ? 'expert' : 'applicant',
                     'sender_name' => $senderName,
                     'kind' => $kind,
@@ -195,7 +182,7 @@ class CorrespondenceService
                         'sender_type' => $message->sender_type,
                         'attachment_count' => count($storedPaths),
                     ],
-                    $user?->id
+                    $user->id
                 );
 
                 if (
@@ -208,7 +195,7 @@ class CorrespondenceService
                         [
                             'correspondence_id' => $message->id,
                         ],
-                        $user?->id
+                        $user->id
                     );
                 }
 

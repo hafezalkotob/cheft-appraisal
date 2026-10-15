@@ -26,11 +26,6 @@ class Correspondence extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function applicant(): BelongsTo
-    {
-        return $this->belongsTo(Applicant::class);
-    }
-
     public function files(): HasMany
     {
         return $this->hasMany(

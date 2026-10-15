@@ -6,7 +6,6 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Setting;
 use App\Models\User;
-use Cheft\Appraisal\Models\Applicant;
 use Cheft\Appraisal\Models\AppraisalCase;
 use Cheft\Appraisal\Models\Media;
 use Cheft\Appraisal\Models\Message;
@@ -22,6 +21,8 @@ use Tests\TestCase;
 class AppraisalFeatureTest extends TestCase
 {
     use RefreshDatabase;
+
+    private int $caseOwnerSequence = 0;
 
     protected function setUp(): void
     {
@@ -81,17 +82,17 @@ class AppraisalFeatureTest extends TestCase
         ?User $expert = null,
         string $status = 'submitted'
     ): AppraisalCase {
-        $applicant = Applicant::firstOrCreate(
-            ['mobile' => '+989351234567'],
-            [
-                'verified_at' => now(),
-                'first_name' => 'متقاضی',
-                'last_name' => 'آزمایشی',
-            ]
+        $mobile = '+98935'.str_pad(
+            (string) (++$this->caseOwnerSequence),
+            7,
+            '0',
+            STR_PAD_LEFT
         );
 
+        $user = $this->user([], $mobile);
+
         return AppraisalCase::create([
-            'applicant_id' => $applicant->id,
+            'user_id' => $user->id,
             'tracking' => strtoupper(bin2hex(random_bytes(8))),
             'declared' => [
                 'title' => 'اثر اعلام‌شده',
@@ -105,20 +106,7 @@ class AppraisalFeatureTest extends TestCase
 
     private function portal(AppraisalCase $case): static
     {
-        $applicant = $case->applicant;
-
-        $user = $applicant->user_id
-            ? User::findOrFail($applicant->user_id)
-            : User::where('mobile', $applicant->mobile)->first();
-
-        $user ??= $this->user([], $applicant->mobile);
-
-        $applicant->update([
-            'user_id' => $user->id,
-            'verified_at' => now(),
-        ]);
-
-        return $this->actingAs($user);
+        return $this->actingAs($case->user);
     }
 
     private function ready(AppraisalCase $case): void
@@ -172,57 +160,39 @@ class AppraisalFeatureTest extends TestCase
         $this->get($url)
             ->assertRedirect(route('login'))
             ->assertSessionHas('url.intended', $url);
-
-        $this->assertSame(0, Applicant::count());
     }
 
     public function test_legacy_applicant_session_does_not_authenticate_a_guest(): void
     {
-        $case = $this->caseFor();
-
         $this->withSession([
-            'appraisal_applicant' => $case->applicant_id,
+            'appraisal_applicant' => 123,
             'appraisal_expires' => time() + 3600,
         ])->get(route('appraisal.index'))
             ->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_user_is_linked_to_an_existing_applicant(): void
+    public function test_authenticated_user_can_access_only_cases_linked_to_their_account(): void
     {
         $case = $this->caseFor();
-        $user = $this->user([], $case->applicant->mobile);
+        $owner = $case->user;
 
-        $this->actingAs($user)
+        $this->actingAs($owner)
             ->get(route('appraisal.index'))
             ->assertOk();
 
-        $this->assertDatabaseHas('appraisal_applicants', [
-            'id' => $case->applicant_id,
-            'user_id' => $user->id,
-            'mobile' => $user->mobile,
-        ]);
+        $this->get(route('appraisal.show', $case))
+            ->assertOk();
 
-        $this->assertSame(1, Applicant::count());
+        $other = $this->user([], '+989361234567');
 
-        $this->get(route('appraisal.show', $case))->assertOk();
-    }
+        $this->actingAs($other)
+            ->get(route('appraisal.show', $case))
+            ->assertNotFound();
 
-    public function test_applicant_linked_to_another_account_is_not_transferred(): void
-    {
-        $owner = $this->user([], '+989361234567');
-        $current = $this->user([], '+989351234567');
-
-        $applicant = Applicant::create([
-            'mobile' => $current->mobile,
+        $this->assertDatabaseHas('appraisal_cases', [
+            'id' => $case->id,
             'user_id' => $owner->id,
-            'verified_at' => now(),
         ]);
-
-        $this->actingAs($current)
-            ->get(route('appraisal.index'))
-            ->assertForbidden();
-
-        $this->assertSame($owner->id, $applicant->fresh()->user_id);
     }
 
     public function test_applicant_cannot_read_another_case_or_image(): void
@@ -393,6 +363,7 @@ class AppraisalFeatureTest extends TestCase
 
         $this->assertArrayNotHasKey('evil', $case->fresh()->declared);
     }
+
     public function test_expert_information_is_separate_and_stale_reviews_are_rejected(): void
     {
         $expert = $this->staff(['appraisal.view', 'appraisal.review']);
@@ -672,7 +643,7 @@ class AppraisalFeatureTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_authenticated_applicant_can_create_multiple_cases(): void
+    public function test_authenticated_user_can_create_multiple_cases(): void
     {
         $user = $this->user();
 
@@ -680,19 +651,12 @@ class AppraisalFeatureTest extends TestCase
             ->get(route('appraisal.index'))
             ->assertOk();
 
-        $this->assertDatabaseHas('appraisal_applicants', [
-            'user_id' => $user->id,
-            'mobile' => $user->mobile,
-        ]);
-
         $this->post(route('appraisal.create'))->assertRedirect();
         $this->post(route('appraisal.create'))->assertRedirect();
-
-        $applicant = Applicant::where('user_id', $user->id)->firstOrFail();
 
         $this->assertSame(
             2,
-            AppraisalCase::where('applicant_id', $applicant->id)->count()
+            AppraisalCase::where('user_id', $user->id)->count()
         );
 
         $this->assertSame(1, User::count());
@@ -805,11 +769,6 @@ class AppraisalFeatureTest extends TestCase
             ->assertSee(route('appraisal.index'), false);
 
         $this->get(route('appraisal.index'))->assertOk();
-
-        $this->assertDatabaseHas('appraisal_applicants', [
-            'user_id' => $user->id,
-            'mobile' => $user->mobile,
-        ]);
     }
 
     public function test_unrelated_view_namespace_does_not_break_account_navigation(): void

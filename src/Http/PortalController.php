@@ -19,18 +19,15 @@ class PortalController
     public function own(Request $r, AppraisalCase $case): void
     {
         abort_unless(
-            (int) $case->applicant_id
-                === (int) $r->attributes->get('applicant')->id,
+            $r->user()
+                && (int) $case->user_id === (int) $r->user()->id,
             404
         );
     }
 
     public function index(Request $r)
     {
-        $cases = AppraisalCase::where(
-            'applicant_id',
-            $r->attributes->get('applicant')->id
-        )
+        $cases = AppraisalCase::where('user_id', $r->user()->id)
             ->latest()
             ->paginate(20);
 
@@ -42,8 +39,6 @@ class PortalController
 
     public function create(Request $r)
     {
-        $applicantId = $r->attributes->get('applicant')->id;
-
         for ($attempt = 0; $attempt < 10; $attempt++) {
             $tracking = chr(random_int(65, 90))
                 .chr(random_int(65, 90))
@@ -51,7 +46,7 @@ class PortalController
 
             try {
                 $case = AppraisalCase::create([
-                    'applicant_id' => $applicantId,
+                    'user_id' => $r->user()->id,
                     'tracking' => $tracking,
                     'declared' => [],
                 ]);
@@ -81,7 +76,7 @@ class PortalController
             'media',
             'reports',
             'responses',
-            'applicant',
+            'user',
             'correspondences.files',
         ]);
 
@@ -255,19 +250,13 @@ class PortalController
                 $report = $lockedCase->reports()->firstOrFail();
 
                 abort_if(
-                    Response::where('report_id', $report->id)
-                        ->where(
-                            'applicant_id',
-                            $lockedCase->applicant_id
-                        )
-                        ->exists(),
+                    Response::where('report_id', $report->id)->exists(),
                     409
                 );
 
                 Response::create($data + [
                     'case_id' => $lockedCase->id,
                     'report_id' => $report->id,
-                    'applicant_id' => $lockedCase->applicant_id,
                 ]);
 
                 app(Workflow::class)->event(
@@ -275,7 +264,8 @@ class PortalController
                     'applicant_response',
                     [
                         'choice' => $data['choice'],
-                    ]
+                    ],
+                    $lockedCase->user_id
                 );
             });
         } catch (ValidationException $exception) {

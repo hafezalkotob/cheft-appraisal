@@ -28,7 +28,7 @@ class StaffController
     public function index(Request $r)
     {
         $r->validate(['q' => 'nullable|string|max:100', 'status' => ['nullable', Rule::in(['submitted','assigned','reviewing','needs_information','finalized'])]]);
-        $query = AppraisalCase::where('status', '!=', 'draft')->with(['applicant', 'expert']);
+        $query = AppraisalCase::where('status', '!=', 'draft')->with(['user', 'expert']);
         if (! $r->user()->can('appraisal.manage')) { $query->where('expert_id', $r->user()->id); }
         if ($r->filled('q')) { $query->where('tracking', $r->input('q')); }
         if ($r->filled('status')) { $query->where('status', $r->input('status')); }
@@ -38,7 +38,7 @@ class StaffController
     public function show(Request $r, AppraisalCase $case)
     {
         $this->access($r, $case);
-        $case->load(['applicant', 'expert', 'media', 'reports.expert', 'events', 'responses']);
+        $case->load(['user', 'expert', 'media', 'reports.expert', 'events', 'responses']);
         $experts = $r->user()->can('appraisal.manage') ? User::with('role.permissions')->whereNull('restricted_at')->get()->filter(fn ($u) => $u->hasPermission('appraisal.review')) : collect();
         return view('appraisal::case', ['case' => $case, 'staff' => true, 'experts' => $experts]);
     }

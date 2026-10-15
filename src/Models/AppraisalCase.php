@@ -4,6 +4,7 @@ namespace Cheft\Appraisal\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use App\Models\User;
 
 class AppraisalCase extends Model
 {
@@ -12,7 +13,7 @@ class AppraisalCase extends Model
     protected $guarded = ['id'];
     public function getRouteKeyName(): string { return 'tracking'; }
     protected function casts(): array { return ['declared' => 'array', 'review' => 'array', 'submitted_at' => 'datetime', 'finalized_at' => 'datetime', 'first_assigned_at' => 'datetime',]; }
-    public function applicant() { return $this->belongsTo(Applicant::class); }
+    public function user() { return $this->belongsTo(User::class); }
     public function expert() { return $this->belongsTo(\App\Models\User::class, 'expert_id'); }
     public function media() { return $this->hasMany(Media::class, 'case_id')->orderBy('position')->orderBy('id'); }
     public function reports() { return $this->hasMany(Report::class, 'case_id')->orderByDesc('id'); }

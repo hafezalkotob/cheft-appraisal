@@ -16,23 +16,13 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->foreignId('user_id')
-                ->nullable()
                 ->constrained('users')
-                ->nullOnDelete();
-
-            $table->foreignId('applicant_id')
-                ->nullable()
-                ->constrained('appraisal_applicants')
                 ->restrictOnDelete();
 
             $table->string('sender_type', 20);
-
             $table->string('sender_name', 255);
-
             $table->string('kind', 30)->default('message');
-
             $table->text('body');
-
             $table->timestamps();
 
             $table->index(['case_id', 'id']);
@@ -46,13 +36,9 @@ return new class extends Migration
                 ->restrictOnDelete();
 
             $table->string('path');
-
             $table->string('name', 200);
-
             $table->string('mime', 100);
-
             $table->unsignedBigInteger('bytes');
-
             $table->timestamps();
         });
     }

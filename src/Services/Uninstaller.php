@@ -26,7 +26,6 @@ final class Uninstaller
         'appraisal_media',
         'appraisal_messages',
         'appraisal_cases',
-        'appraisal_applicants',
         'appraisal_file_cleanup',
     ];
 
