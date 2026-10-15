@@ -113,35 +113,19 @@
                 required
             />
 
-            <div
-                class="ap-corr-drop"
-                data-correspondence-drop
-                tabindex="0"
-                role="button"
-                aria-label="{{ __('appraisal::correspondence.choose_files') }}"
-            >
-                {{ __('appraisal::correspondence.choose_files') }}
-
-                <input
-                    type="file"
-                    name="attachments[]"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    multiple
-                    hidden
-                    data-correspondence-input
-                >
-            </div>
-
-            <ul
-                class="ap-corr-selected-files"
-                data-correspondence-files
-            ></ul>
-
-            <p
-                class="ap-corr-file-error"
-                data-correspondence-error
-                role="alert"
-            ></p>
+            <x-ui.file-uploader
+                id="correspondence-attachments"
+                :label="__('appraisal::correspondence.choose_files')"
+                :limits="__('appraisal::correspondence.attachment_hint')"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                :max-files="5"
+                :max-bytes="10485760"
+                :hide-heading="true"
+            />
+            <input type="file" name="attachments[]"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                multiple data-correspondence-input
+                aria-label="{{ __('appraisal::correspondence.choose_files') }}">
 
             <div class="ui-form-actions">
                 <x-ui.button type="submit">

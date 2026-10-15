@@ -1,10 +1,10 @@
 <?php
 
 return [
-    'title' => 'Appraisal',
+    'title' => 'Artwork appraisal',
     'cases' => 'Appraisal cases',
     'messages' => 'SMS messages',
-    'portal' => 'Submit and track artworks',
+    'portal' => 'Artwork appraisals',
 
     'permission_view' => 'View assigned cases',
     'permission_manage' => 'Manage and assign all cases',

@@ -2,7 +2,7 @@
     @push('styles')
         <link
             rel="stylesheet"
-            href="{{ asset('vendor/cheft-appraisal/appraisal.css') }}"
+            href="{{ asset('vendor/cheft-appraisal/appraisal.css').'?v='.(is_file(public_path('vendor/cheft-appraisal/appraisal.css')) ? filemtime(public_path('vendor/cheft-appraisal/appraisal.css')) : '2') }}"
         >
     @endpush
 
@@ -11,6 +11,7 @@
 
         foreach ([
             'js_save_review_first',
+            'image_limit_reached',
             'js_invalid_server_response',
             'js_upload_failed',
             'js_network_error',
@@ -54,7 +55,7 @@
         ) !!}</script>
 
         <script
-            src="{{ asset('vendor/cheft-appraisal/appraisal.js') }}"
+            src="{{ asset('vendor/cheft-appraisal/appraisal.js').'?v='.(is_file(public_path('vendor/cheft-appraisal/appraisal.js')) ? filemtime(public_path('vendor/cheft-appraisal/appraisal.js')) : '2') }}"
             defer
         ></script>
     @endpush

@@ -239,6 +239,35 @@ class AppraisalFeatureTest extends TestCase
             ->assertOk();
     }
 
+    public function test_locale_switch_after_upload_stays_on_the_case_page(): void
+    {
+        $case = $this->caseFor(null, 'draft');
+        $this->portal($case);
+        $response = $this->postJson(route('appraisal.upload', $case), [
+            'category' => 'front',
+            'image' => UploadedFile::fake()->image('front.jpg'),
+        ])->assertCreated();
+        $page = route('appraisal.show', $case);
+        $this->get($page)->assertOk();
+        $this->get(route('appraisal.media', $response->json('id')))->assertOk();
+        $this->assertSame($page, session()->previousUrl());
+        $this->post(route('locale.update'), ['locale' => 'en_US'])
+            ->assertRedirect($page)->assertSessionHas('locale', 'en_US');
+    }
+
+    public function test_image_picker_is_rendered_with_the_shared_engine_and_assets(): void
+    {
+        $case = $this->caseFor(null, 'draft');
+        $this->portal($case);
+        $this->get(route('appraisal.show', $case))
+            ->assertOk()
+            ->assertSee('data-cheft-uploader', false)
+            ->assertSee('appraisal-images-front', false)
+            ->assertSee('js/uploader.js?v=', false)
+            ->assertSee('vendor/cheft-appraisal/appraisal.js?v=', false)
+            ->assertDontSee('ap-card-gallery', false);
+    }
+
     public function test_ajax_upload_submission_and_private_image_access(): void
     {
         $case = $this->caseFor(null, 'draft');

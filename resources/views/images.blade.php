@@ -33,6 +33,7 @@
 <section
     class="ap-card ap-image-upload"
     data-images
+    data-max-files="{{ $maxImages }}"
     data-upload="{{ route('appraisal.upload', $case) }}"
     data-completion-template="{{ __('appraisal::images.completion') }}"
 >

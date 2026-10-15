@@ -207,6 +207,8 @@ class MediaController
         return response()->json([
             'id' => $media->id,
             'name' => $media->name,
+            'bytes' => (int) $media->bytes,
+            'mime' => $media->mime,
             'is_primary' => $media->is_primary,
             'category' => $media->category,
             'category_label' => ImageCategories::label(
@@ -317,7 +319,12 @@ class MediaController
             $case->save();
         });
 
-        return response()->json(['ok' => true]);
+        return response()->json([
+            'ok' => true,
+            'primary_id' => Media::where('case_id', $media->case_id)
+                ->where('is_primary', true)
+                ->value('id'),
+        ]);
     }
 
     public function delete(Request $r, Media $media)
