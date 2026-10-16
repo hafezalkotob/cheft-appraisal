@@ -2,6 +2,7 @@
 
 namespace Cheft\Appraisal;
 
+use App\Sms\SmsRegistry;
 use App\Support\ModuleRegistry;
 use App\Support\SettingsTabRegistry;
 use Illuminate\Support\Facades\Gate;
@@ -72,13 +73,11 @@ class AppraisalServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
         $this->publishes([
-            __DIR__.'/../resources/assets'
-                => public_path('vendor/cheft-appraisal'),
+            __DIR__.'/../resources/assets' => public_path('vendor/cheft-appraisal'),
         ], 'appraisal-assets');
 
         $this->publishes([
-            __DIR__.'/../config/appraisal.php'
-                => config_path('appraisal.php'),
+            __DIR__.'/../config/appraisal.php' => config_path('appraisal.php'),
         ], 'appraisal-config');
 
         foreach (config('appraisal.permissions', []) as $permission) {
@@ -87,6 +86,17 @@ class AppraisalServiceProvider extends ServiceProvider
                 fn ($user): bool => ! $user->trashed()
                     && ! $user->isRestricted()
                     && $user->hasPermission($permission)
+            );
+        }
+
+        foreach (config('appraisal.messages', []) as $event => $variables) {
+            app(SmsRegistry::class)->channel(
+                'appraisal_'.$event,
+                'appraisal',
+                'appraisal::ui.settings_event_'.$event,
+                $variables,
+                $event === 'signature',
+                ['appraisal', $event],
             );
         }
 
@@ -140,12 +150,6 @@ class AppraisalServiceProvider extends ServiceProvider
                             'route' => 'appraisal.index',
                             'active' => 'appraisal.*',
                             'permission' => null,
-                        ],
-                        [
-                            'label' => 'appraisal::ui.message_settings',
-                            'route' => 'panel.appraisal.messages',
-                            'active' => 'panel.appraisal.messages*',
-                            'permission' => 'appraisal.settings',
                         ],
                     ],
                 ],

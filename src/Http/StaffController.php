@@ -3,17 +3,19 @@
 namespace Cheft\Appraisal\Http;
 
 use App\Models\User;
+use App\Support\MobileNumber;
+use Cheft\Appraisal\Fields;
+use Cheft\Appraisal\Models\AppraisalCase;
+use Cheft\Appraisal\Models\Message;
+use Cheft\Appraisal\Models\Otp;
+use Cheft\Appraisal\Services\CorrespondenceService;
+use Cheft\Appraisal\Services\Otps;
+use Cheft\Appraisal\Services\Sms;
+use Cheft\Appraisal\Services\Workflow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Cheft\Appraisal\Fields;
-use Cheft\Appraisal\Models\AppraisalCase;
-use Cheft\Appraisal\Models\Message;
-use Cheft\Appraisal\Services\Workflow;
-use Cheft\Appraisal\Services\Otps;
-use Cheft\Appraisal\Services\Sms;
-use Cheft\Appraisal\Services\CorrespondenceService;
 
 class StaffController
 {
@@ -283,7 +285,7 @@ class StaffController
         $otp = app(Otps::class)->issue(
             $r,
             'signature',
-            \App\Support\MobileNumber::normalize($r->user()->mobile),
+            MobileNumber::normalize($r->user()->mobile),
             $r->user()->id,
             $case->id,
             app(Workflow::class)->digest($case)
@@ -314,7 +316,7 @@ class StaffController
         );
 
         $otp = $challenge
-            ? \Cheft\Appraisal\Models\Otp::find($challenge)
+            ? Otp::find($challenge)
             : null;
 
         if (
@@ -413,22 +415,21 @@ class StaffController
 
     public function messages()
     {
-        return view('appraisal::messages', [
-            'messages' => Message::with('appraisalCase')
-                ->latest()
-                ->paginate(30),
-        ]);
+        abort_unless(auth()->user()->can('sms.logs.view'), 403);
+
+        return to_route('panel.sms.logs', ['module' => 'appraisal']);
     }
 
     public function retry(Request $r, Message $message)
     {
+        abort_unless($r->user()->can('settings.sms.update'), 403);
         DB::transaction(function () use ($message) {
             $locked = Message::whereKey($message->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
             abort_unless(
-                in_array($locked->status, ['failed', 'uncertain']),
+                $locked->status === 'failed',
                 409
             );
 

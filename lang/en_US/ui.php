@@ -136,7 +136,7 @@ return [
     'sms_status_uncertain' => 'Uncertain',
     'sms_retry_done' => 'The retry was performed. Check the delivery status.',
     'settings_title' => 'Appraisal settings',
-    'settings_intro' => 'API credentials and gateway configuration come from Cheft SMS settings. Configure appraisal message patterns and variable names here.',
+    'settings_intro' => 'Configure appraisal image limits here. Providers and appraisal SMS patterns are managed in the SMS tab of global settings.',
     'settings_images' => 'Images',
     'settings_max_images' => 'Maximum images per artwork',
     'settings_max_image_kb' => 'Maximum image size (KB)',
@@ -191,4 +191,4 @@ return [
     'manage_cases' => 'Case management',
     'assigned_cases' => 'Cases assigned to me',
     'message_settings' => 'Message settings',
-    ];
+];

@@ -12,6 +12,10 @@
 
     <p>{{ __('appraisal::ui.settings_intro') }}</p>
 
+    @can('settings.sms.view')
+        <p><a class="link" href="{{ route('panel.settings.index', ['tab' => 'sms']) }}">{{ __('sms.settings') }}</a></p>
+    @endcan
+
     <form
         method="POST"
         action="{{ route('panel.appraisal.settings') }}"
@@ -47,76 +51,6 @@
                 />
             </div>
         </fieldset>
-
-        @foreach (config('appraisal.messages', []) as $event => $variables)
-            @php
-                $rawMapping = $settings[$event.'_mapping'] ?? '{}';
-
-                $mapping = is_string($rawMapping)
-                    ? json_decode($rawMapping, true)
-                    : [];
-
-                $mapping = is_array($mapping) ? $mapping : [];
-
-                $provider = old(
-                    $event.'_provider',
-                    $settings[$event.'_provider'] ?? 'smsir'
-                );
-            @endphp
-
-            <fieldset class="ap-card" @disabled(! $canUpdate)>
-                <legend>
-                    {{ __('appraisal::ui.settings_event_'.$event) }}
-                </legend>
-
-                <div class="ui-form-grid">
-                    <x-ui.select
-                        :id="'appraisal-'.$event.'-provider'"
-                        :name="$event.'_provider'"
-                        :label="__('appraisal::ui.settings_provider')"
-                        required
-                    >
-                        <option
-                            value="smsir"
-                            @selected($provider === 'smsir')
-                        >
-                            sms.ir
-                        </option>
-
-                        <option
-                            value="iranpayamak"
-                            @selected($provider === 'iranpayamak')
-                        >
-                            {{ __('appraisal::ui.settings_iranpayamak') }}
-                        </option>
-                    </x-ui.select>
-
-                    <x-ui.input
-                        :id="'appraisal-'.$event.'-pattern'"
-                        :name="$event.'_pattern'"
-                        :label="__('appraisal::ui.settings_pattern')"
-                        :value="$settings[$event.'_pattern'] ?? ''"
-                        maxlength="100"
-                        dir="ltr"
-                    />
-
-                    @foreach ($variables as $variable)
-                        <x-ui.input
-                            :id="'appraisal-'.$event.'-'.$variable"
-                            :name="$event.'_mapping['.$variable.']'"
-                            :label="__('appraisal::ui.settings_variable', [
-                                'variable' => $variable,
-                            ])"
-                            :value="$mapping[$variable] ?? strtoupper($variable)"
-                            maxlength="50"
-                            pattern="[A-Za-z0-9_]+"
-                            dir="ltr"
-                            required
-                        />
-                    @endforeach
-                </div>
-            </fieldset>
-        @endforeach
 
         @if ($canUpdate)
             <div class="ui-form-actions">

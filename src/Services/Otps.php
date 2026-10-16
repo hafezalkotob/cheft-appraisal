@@ -21,7 +21,7 @@ class Otps
         }
         RateLimiter::hit($key, 60);
         $code = (string) random_int(100000, 999999);
-        $otp = new Otp();
+        $otp = new Otp;
         $otp->id = (string) Str::uuid();
         $otp->fill([
             'purpose' => $purpose, 'mobile' => $mobile, 'user_id' => $userId, 'case_id' => $caseId,
@@ -31,13 +31,17 @@ class Otps
         ]);
         $otp->save();
         try {
-            app(Sms::class)->send('signature', $mobile, ['code' => $code]);
+            app(Sms::class)->send('signature', $mobile, ['code' => $code], [
+                'user_id' => $userId,
+                'reference' => $caseId ? 'appraisal-case:'.$caseId : 'appraisal-signature',
+            ]);
         } catch (\Throwable $e) {
             $otp->delete();
             throw ValidationException::withMessages([
                 'code' => __('appraisal::ui.signature_otp_send_failed'),
             ]);
         }
+
         return $otp;
     }
 
@@ -54,9 +58,12 @@ class Otps
         $otp->attempts++;
         if (! Hash::check((string) $r->input('code'), $otp->code_hash)) {
             $otp->save();
+
             return __('appraisal::ui.signature_otp_incorrect');
         }
-        $otp->used_at = now(); $otp->save();
+        $otp->used_at = now();
+        $otp->save();
+
         return null;
     }
 }

@@ -44,7 +44,7 @@ class AppraisalFeatureTest extends TestCase
         array $permissions = [],
         string $mobile = '+989351234567'
     ): User {
-        $role = new Role();
+        $role = new Role;
         $role->name = 'test_'.bin2hex(random_bytes(4));
         $role->title = 'Test';
         $role->save();
@@ -58,7 +58,7 @@ class AppraisalFeatureTest extends TestCase
             $role->permissions()->attach($permission);
         }
 
-        $user = new User();
+        $user = new User;
         $user->name = 'Test User';
         $user->mobile = $mobile;
         $user->mobile_verified_at = now();
@@ -668,14 +668,19 @@ class AppraisalFeatureTest extends TestCase
 
     public function test_module_settings_are_integrated_with_cheft_settings(): void
     {
-        $manager = $this->staff(['appraisal.settings']);
+        $manager = $this->staff(['appraisal.settings', 'settings.sms.view', 'sms.logs.view']);
 
         $this->actingAs($manager)
             ->get(route('panel.settings.index', ['tab' => 'appraisal']))
             ->assertOk()
+            ->assertSee(__('appraisal::ui.settings_images'))
+            ->assertDontSee('name="signature_pattern"', false);
+
+        $this->get(route('panel.settings.index', ['tab' => 'sms']))->assertOk()
             ->assertSee(__('appraisal::ui.settings_event_signature'));
 
-        $this->get(route('panel.appraisal.messages'))->assertOk();
+        $this->get(route('panel.appraisal.messages'))
+            ->assertRedirect(route('panel.sms.logs', ['module' => 'appraisal']));
 
         $other = $this->staff(['appraisal.view'], '+989121234569');
 
@@ -728,7 +733,7 @@ class AppraisalFeatureTest extends TestCase
         Http::preventStrayRequests();
 
         Http::fake([
-            'api.sms.ir/*' => Http::response(['status' => 1], 200),
+            'api.sms.ir/*' => Http::response(['status' => 1, 'data' => ['messageId' => 89545112, 'cost' => 1.0]], 200),
         ]);
 
         app(Sms::class)->send(
@@ -737,8 +742,7 @@ class AppraisalFeatureTest extends TestCase
             ['tracking' => 'ABC123']
         );
 
-        Http::assertSent(fn ($request) =>
-            $request['mobile'] === '09121234567'
+        Http::assertSent(fn ($request) => $request['mobile'] === '09121234567'
             && $request['templateId'] === 12345
             && $request['parameters'][0]['name'] === 'TRACKING'
             && $request['parameters'][0]['value'] === 'ABC123'
@@ -769,7 +773,7 @@ class AppraisalFeatureTest extends TestCase
 
     public function test_integrated_panel_menu_respects_module_permissions(): void
     {
-        $user = $this->staff(['appraisal.view']);
+        $user = $this->staff(['appraisal.view', 'appraisal.manage']);
 
         $this->actingAs($user)
             ->get(route('panel.dashboard'))

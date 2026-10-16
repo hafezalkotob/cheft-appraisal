@@ -2,43 +2,28 @@
 
 namespace Cheft\Appraisal\Services;
 
-use App\Models\Setting;
-use App\Sms\SmsIrGateway;
-use App\Sms\IranPayamakGateway;
+use App\Sms\SmsDeliveryException;
+use App\Sms\SmsManager;
 use Cheft\Appraisal\Models\Message;
 use Illuminate\Support\Facades\DB;
 
 class Sms
 {
-    public function send(string $event, string $mobile, array $values): void
+    public function send(string $event, string $mobile, array $values, array $context = []): void
     {
-        $provider = Setting::valueFor('appraisal', $event.'_provider', 'smsir');
-        $id = Setting::valueFor('appraisal', $event.'_pattern');
-        $mapping = json_decode(Setting::valueFor('appraisal', $event.'_mapping', '{}'), true);
-        if (! $id || ! is_array($mapping) || array_diff(array_keys($values), array_keys($mapping))) {
-            throw new \RuntimeException(
-                __('appraisal::ui.sms_pattern_configuration_required')
-            );
-        }
-        $parameters = [];
-        foreach ($values as $name => $value) {
-            $parameters[$mapping[$name]] = (string) $value;
-        }
-        $gateway = match ($provider) {
-            'smsir' => app(SmsIrGateway::class),
-            'iranpayamak' => app(IranPayamakGateway::class),
-            default => throw new \RuntimeException(
-                __('appraisal::ui.sms_gateway_invalid')
-            ),
-        };
-        $gateway->send($mobile, (string) $id, $parameters);
+        app(SmsManager::class)->send('appraisal_'.$event, $mobile, $values, $context);
     }
 
     public function enqueue(string $event, $case): void
     {
-        Message::create([
+        $message = Message::create([
             'event' => $event, 'mobile' => $case->user->mobile, 'case_id' => $case->id,
             'payload' => ['tracking' => $case->tracking], 'available_at' => now(),
+        ]);
+        app(SmsManager::class)->record('appraisal_'.$event, $message->mobile, [
+            'operation_key' => 'appraisal-message:'.$message->id,
+            'user_id' => $case->user_id,
+            'reference' => 'appraisal:'.$case->tracking,
         ]);
     }
 
@@ -50,13 +35,20 @@ class Sms
                 return false;
             }
             $row->update(['status' => 'sending', 'attempts' => $row->attempts + 1]);
+
             return true;
         });
-        if (! $claimed) { return; }
+        if (! $claimed) {
+            return;
+        }
         try {
-            $this->send($message->event, $message->mobile, $message->payload);
+            $this->send($message->event, $message->mobile, $message->payload, [
+                'operation_key' => 'appraisal-message:'.$message->id,
+                'user_id' => $message->appraisalCase?->user_id,
+                'reference' => $message->appraisalCase ? 'appraisal:'.$message->appraisalCase->tracking : null,
+            ]);
             $message->update(['status' => 'sent', 'sent_at' => now()]);
-        } catch (\App\Sms\SmsDeliveryException $exception) {
+        } catch (SmsDeliveryException $exception) {
             // Unknown delivery is not retried automatically: it could duplicate an SMS.
             $message->update(['status' => $exception->uncertain ? 'uncertain' : 'failed', 'available_at' => now()->addMinutes(10)]);
         } catch (\Throwable $exception) {

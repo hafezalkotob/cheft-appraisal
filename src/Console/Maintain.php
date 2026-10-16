@@ -2,6 +2,7 @@
 
 namespace Cheft\Appraisal\Console;
 
+use App\Models\SmsLog;
 use Cheft\Appraisal\Models\AppraisalCase;
 use Cheft\Appraisal\Models\Message;
 use Cheft\Appraisal\Models\Otp;
@@ -37,6 +38,20 @@ class Maintain extends Command
                 'status' => 'cancelled',
                 'updated_at' => now(),
             ]);
+
+        SmsLog::where('module', 'appraisal')
+            ->whereIn('status', ['queued', 'failed'])
+            ->where('operation_key', 'like', 'appraisal-message:%')
+            ->chunkById(100, function ($logs) {
+                $ids = $logs->map(fn ($log) => substr($log->operation_key, strlen('appraisal-message:')));
+                $messages = Message::whereIn('id', $ids)->pluck('status', 'id');
+                $cancelled = $logs->filter(function ($log) use ($messages) {
+                    $id = substr($log->operation_key, strlen('appraisal-message:'));
+
+                    return ! isset($messages[$id]) || $messages[$id] === 'cancelled';
+                })->pluck('id');
+                SmsLog::whereIn('id', $cancelled)->update(['status' => 'cancelled']);
+            });
 
         // Deliver pending notifications.
         app(Sms::class)->flush(100);
