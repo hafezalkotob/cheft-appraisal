@@ -1,16 +1,23 @@
 @extends($staff ? 'panel.layouts.panel' : 'appraisal::layout')
 
-@section('title', __('appraisal::ui.'.(
-    $staff ? 'cases' : 'my_requests'
-)))
+@php
+    $isAssignedList = $staff
+        && request()->routeIs('panel.appraisal.assigned');
+
+    $caseListTitle = __('appraisal::ui.'.(
+        $staff
+            ? ($isAssignedList ? 'assigned_cases' : 'manage_cases')
+            : 'my_requests'
+    ));
+@endphp
+
+@section('title', $caseListTitle)
 
 @section($staff ? 'content' : 'appraisal-content')
     @include('appraisal::common')
 
     <div class="ap-module">
-        <x-ui.page :title="__('appraisal::ui.'.(
-            $staff ? 'cases' : 'my_requests'
-        ))">
+        <x-ui.page :title="$caseListTitle">
             <x-slot:actions>
                 @if ($staff)
                     @if (
@@ -41,7 +48,11 @@
             @if ($staff)
                 <form
                     method="GET"
-                    action="{{ route('panel.appraisal.index') }}"
+                    action="{{ route(
+                        $isAssignedList
+                            ? 'panel.appraisal.assigned'
+                            : 'panel.appraisal.index'
+                    ) }}"
                     class="ap-case-filters ui-form-toolbar"
                 >
                     <x-ui.input
@@ -86,17 +97,17 @@
                 </form>
             @endif
 
-            <x-ui.table :caption="__('appraisal::ui.'.(
-                $staff ? 'cases' : 'my_requests'
-            ))">
+            <x-ui.table :caption="$caseListTitle">
                 <x-slot:head>
                     <tr>
                         <th scope="col">
                             {{ __('appraisal::ui.case_number') }}
                         </th>
+
                         <th scope="col">
                             {{ __('appraisal::ui.artwork_name') }}
                         </th>
+
                         <th scope="col">
                             {{ __('appraisal::ui.status') }}
                         </th>
@@ -105,6 +116,7 @@
                             <th scope="col">
                                 {{ __('appraisal::ui.applicant') }}
                             </th>
+
                             <th scope="col">
                                 {{ __('appraisal::ui.expert') }}
                             </th>
@@ -113,6 +125,7 @@
                         <th scope="col">
                             {{ __('appraisal::ui.date') }}
                         </th>
+
                         <th scope="col">
                             {{ __('appraisal::ui.actions') }}
                         </th>
@@ -122,7 +135,9 @@
                 @forelse ($cases as $item)
                     <tr>
                         <td>
-                            <bdi dir="ltr">{{ $item->tracking }}</bdi>
+                            <bdi dir="ltr">
+                                {{ $item->tracking }}
+                            </bdi>
                         </td>
 
                         <td>

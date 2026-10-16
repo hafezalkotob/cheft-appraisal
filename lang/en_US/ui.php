@@ -187,4 +187,8 @@ return [
     'js_upload_server_error' => 'The server encountered an error while processing or storing the image. Please retry or contact support.',
     'js_upload_timeout' => 'The server did not respond within two minutes. Check your connection and refresh the page to see whether the image was saved before retrying.',
     'js_upload_aborted' => 'The upload was cancelled.',
+
+    'manage_cases' => 'Case management',
+    'assigned_cases' => 'Cases assigned to me',
+    'message_settings' => 'Message settings',
     ];

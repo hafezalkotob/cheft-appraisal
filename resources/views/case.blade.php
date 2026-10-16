@@ -42,6 +42,10 @@
             :description="$case->declared['title']
                 ?? __('appraisal::ui.new_draft')"
         >
+            <x-slot:actions>
+                @include('appraisal::trash-button')
+            </x-slot:actions>
+
             {{-- Case summary --}}
             <section class="ap-card">
                 <p>
@@ -106,9 +110,7 @@
                 @endif
             </section>
 
-            <div class="ui-row-actions ap-no-print">
-                @include('appraisal::trash-button')
-            </div>
+
 
             {{-- Applicant draft --}}
             @if (! $staff && $case->status === 'draft')

@@ -1,4 +1,4 @@
-@extends('account.layouts.account')
+@extends('panel.layouts.panel')
 
 @section('title', __('appraisal::ui.title'))
 

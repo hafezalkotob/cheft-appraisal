@@ -268,6 +268,18 @@ class AppraisalFeatureTest extends TestCase
             ->assertDontSee('ap-card-gallery', false);
     }
 
+    public function test_applicant_routes_live_under_the_panel_and_old_urls_are_removed(): void
+    {
+        $case = $this->caseFor(null, 'draft');
+        $this->portal($case);
+        $this->assertStringContainsString('/panel/my-appraisals', route('appraisal.index'));
+        $this->get(route('appraisal.index'))->assertOk();
+        $this->get(route('appraisal.show', $case))->assertOk();
+        $this->get('/appraisal')->assertNotFound();
+        $this->get('/my-account')->assertNotFound();
+        $this->get(route('panel.appraisal.index'))->assertForbidden();
+    }
+
     public function test_ajax_upload_submission_and_private_image_access(): void
     {
         $case = $this->caseFor(null, 'draft');
@@ -651,7 +663,7 @@ class AppraisalFeatureTest extends TestCase
 
         $this->actingAs($expert)
             ->get(route('panel.appraisal.show', $case))
-            ->assertRedirect(route('account.restricted'));
+            ->assertRedirect(route('panel.restricted'));
     }
 
     public function test_module_settings_are_integrated_with_cheft_settings(): void
@@ -788,12 +800,12 @@ class AppraisalFeatureTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_account_menu_links_to_the_applicants_portal(): void
+    public function test_single_panel_menu_links_to_the_applicants_portal(): void
     {
         $user = $this->user();
 
         $this->actingAs($user)
-            ->get(route('account.profile'))
+            ->get(route('panel.profile'))
             ->assertOk()
             ->assertSee(route('appraisal.index'), false);
 
@@ -805,7 +817,7 @@ class AppraisalFeatureTest extends TestCase
         $this->app['view']->addNamespace('unrelated_module', __DIR__);
 
         $this->actingAs($this->user())
-            ->get(route('account.profile'))
+            ->get(route('panel.profile'))
             ->assertOk();
     }
 }

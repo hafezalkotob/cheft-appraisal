@@ -46,7 +46,7 @@ class StaffController
         $query = AppraisalCase::where('status', '!=', 'draft')
             ->with(['user', 'expert']);
 
-        if (! $r->user()->can('appraisal.manage')) {
+        if ($r->routeIs('panel.appraisal.assigned')) {
             $query->where('expert_id', $r->user()->id);
         }
 

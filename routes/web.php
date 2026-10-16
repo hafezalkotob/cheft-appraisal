@@ -10,8 +10,8 @@ use Cheft\Appraisal\Http\CorrespondenceController;
 use Cheft\Appraisal\Http\TrashController;
 
 Route::middleware('web')->group(function () {
-    Route::prefix('appraisal')->name('appraisal.')->group(function () {
-        Route::middleware(['auth', EnsureAppraisalUser::class])->group(function () {
+    Route::prefix('panel/my-appraisals')->name('appraisal.')->group(function () {
+        Route::middleware(['auth', \App\Http\Middleware\RedirectRestrictedUser::class, EnsureAppraisalUser::class])->group(function () {
             Route::get('/', [PortalController::class, 'index'])->name('index');
             Route::post('/cases', [PortalController::class, 'create'])->middleware('throttle:10,60')->name('create');
             Route::get('/cases/{case}', [PortalController::class, 'show'])->name('show');
@@ -29,7 +29,8 @@ Route::middleware('web')->group(function () {
     });
     Route::middleware(['auth', \App\Http\Middleware\RedirectRestrictedUser::class, 'can:panel.access'])
         ->prefix('panel/appraisal')->name('panel.appraisal.')->group(function () {
-            Route::get('/', [StaffController::class, 'index'])->middleware('can:appraisal.view')->name('index');
+            Route::get('/', [StaffController::class, 'index'])->middleware(['can:appraisal.view', 'can:appraisal.manage',])->name('index');
+            Route::get('/assigned', [StaffController::class, 'index'])->middleware(['can:appraisal.view', 'can:appraisal.review',])->name('assigned');
             Route::get('/messages', [StaffController::class, 'messages'])->middleware('can:appraisal.settings')->name('messages');
             Route::post('/messages/{message}/retry', [StaffController::class, 'retry'])->middleware(['can:appraisal.settings','throttle:10,1'])->name('messages.retry');
             Route::post('/settings', [SettingsController::class, 'update'])->middleware('can:appraisal.settings')->name('settings');
@@ -50,3 +51,4 @@ Route::middleware('web')->group(function () {
             Route::delete('/trash/{case}', [TrashController::class, 'forceDelete',])->withTrashed()->middleware(['can:appraisal.force-delete', 'throttle:5,1',])->name('trash.force-delete');
         });
 });
+

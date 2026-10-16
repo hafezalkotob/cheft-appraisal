@@ -111,34 +111,43 @@ class AppraisalServiceProvider extends ServiceProvider
                 [
                     'area' => 'panel',
                     'label' => 'appraisal::ui.title',
-                    'permission' => 'panel.access',
-                    'active' => 'panel.appraisal.*',
+                    'permission' => null,
+                    'active' => [
+                        'panel.appraisal.*',
+                        'appraisal.*',
+                    ],
 
                     'children' => [
                         [
-                            'label' => 'appraisal::ui.cases',
+                            'label' => 'appraisal::ui.manage_cases',
                             'route' => 'panel.appraisal.index',
                             'active' => [
                                 'panel.appraisal.index',
                                 'panel.appraisal.show',
                                 'panel.appraisal.confirm',
+                                'panel.appraisal.trash.*',
                             ],
-                            'permission' => 'appraisal.view',
+                            'permission' => 'appraisal.manage',
                         ],
                         [
-                            'label' => 'appraisal::ui.messages',
+                            'label' => 'appraisal::ui.assigned_cases',
+                            'route' => 'panel.appraisal.assigned',
+                            'active' => 'panel.appraisal.assigned',
+                            'permission' => 'appraisal.review',
+                        ],
+                        [
+                            'label' => 'appraisal::ui.my_requests',
+                            'route' => 'appraisal.index',
+                            'active' => 'appraisal.*',
+                            'permission' => null,
+                        ],
+                        [
+                            'label' => 'appraisal::ui.message_settings',
                             'route' => 'panel.appraisal.messages',
                             'active' => 'panel.appraisal.messages*',
                             'permission' => 'appraisal.settings',
                         ],
                     ],
-                ],
-                [
-                    'area' => 'account',
-                    'label' => 'appraisal::ui.portal',
-                    'route' => 'appraisal.index',
-                    'active' => 'appraisal.*',
-                    'permission' => null,
                 ],
             ],
         ]);
