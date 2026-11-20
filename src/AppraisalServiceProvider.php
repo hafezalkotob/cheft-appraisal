@@ -111,6 +111,8 @@ class AppraisalServiceProvider extends ServiceProvider
         app(ModuleRegistry::class)->register('appraisal', [
             'name' => 'appraisal::ui.title',
             'version' => '1.0.1',
+            'profile_requirements' => ['appraisal.create' => ['identity'], 'appraisal.save' => ['identity']],
+            'background_routes' => ['appraisal.media', 'panel.appraisal.media', 'appraisal.correspondence-files.download', 'panel.appraisal.correspondence-files.download'],
 
             'private_routes' => [
                 'appraisal.*',
