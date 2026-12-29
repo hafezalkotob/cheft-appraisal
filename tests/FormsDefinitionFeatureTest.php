@@ -35,6 +35,14 @@ final class FormsDefinitionFeatureTest extends TestCase
         $this->actingAs($this->manager);
     }
 
+    public function test_appraisal_category_editor_blade_compiles_to_valid_php(): void
+    {
+        $source = file_get_contents(view('appraisal::categories')->getPath());
+        $compiled = app('blade.compiler')->compileString($source);
+
+        self::assertNotEmpty(token_get_all($compiled, TOKEN_PARSE));
+    }
+
     private function endpoint(string $action, Field|Form|null $record = null): string
     {
         return route('panel.appraisal.definitions.'.$action, $record === null ? [] : [$record instanceof Field ? 'field' : 'form' => $record]);
