@@ -1,0 +1,59 @@
+<section id="ravi-status-explainer" dir="rtl" lang="fa" aria-label="نمونه پیشنهادی وضعیت‌های مستقل پرونده">
+  <style>
+    #ravi-status-explainer { display: grid; gap: 16px; color: var(--foreground); }
+    #ravi-status-explainer .ravi-status-title { padding-inline-end: 90px; }
+    #ravi-status-explainer .ravi-status-list { display: grid; gap: 0; margin: 0; }
+    #ravi-status-explainer .ravi-status-line { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 12px; padding-block: 12px; border-bottom: 1px solid var(--border); }
+    #ravi-status-explainer dt, #ravi-status-explainer dd { margin: 0; overflow-wrap: anywhere; }
+    #ravi-status-explainer dt { font-weight: 500; }
+    #ravi-status-explainer .ravi-status-line:first-child dd { color: var(--viz-series-1); }
+    @media (max-width: 380px) { #ravi-status-explainer .ravi-status-line { grid-template-columns: 1fr; gap: 4px; } }
+  </style>
+  <h3 class="ravi-status-title">پیشنهاد طراحی: یک پرونده، چند وضعیت مستقل</h3>
+  <div>
+    <label class="form-label" for="ravi-status-example">نمونهٔ فرضی</label>
+    <select class="form-select" id="ravi-status-example">
+      <option value="rejected">رد کارشناسی؛ بازگرداندن اثر هنوز انجام نشده</option>
+      <option value="verification">بررسی هنری هم‌زمان با احراز هویت</option>
+      <option value="bank">اثر پذیرفته‌شده؛ هنوز برای حراج انتخاب نشده</option>
+    </select>
+  </div>
+  <dl class="ravi-status-list" aria-live="polite" aria-atomic="true">
+    <div class="ravi-status-line"><dt>کارشناسی</dt><dd id="ravi-review">رد نهایی</dd></div>
+    <div class="ravi-status-line"><dt>نگهداری اثر</dt><dd id="ravi-custody">نزد راوی؛ منتظر تحویل به مالک</dd></div>
+    <div class="ravi-status-line"><dt>هویت و اختیار</dt><dd id="ravi-identity">احراز شده</dd></div>
+    <div class="ravi-status-line"><dt>قرارداد</dt><dd id="ravi-contract">قرارداد همکاری منعقد نشده</dd></div>
+    <div class="ravi-status-line"><dt>مالی</dt><dd id="ravi-finance">تعیین تکلیف هزینه خدمت</dd></div>
+    <div class="ravi-status-line"><dt>اقدام باز</dt><dd id="ravi-task">هماهنگی استرداد و ثبت رسید</dd></div>
+  </dl>
+  <script>
+    (() => {
+      const root = document.getElementById('ravi-status-explainer');
+      const selector = root.querySelector('#ravi-status-example');
+      const examples = {
+        rejected: ['رد نهایی', 'نزد راوی؛ منتظر تحویل به مالک', 'احراز شده', 'قرارداد همکاری منعقد نشده', 'تعیین تکلیف هزینه خدمت', 'هماهنگی استرداد و ثبت رسید'],
+        verification: ['در حال بررسی اولیه', 'نزد متقاضی', 'منتظر تکمیل مدارک', 'هنوز ارائه نشده', 'خدمت پولی درخواست نشده', 'بررسی هنری و تکمیل احراز هویت'],
+        bank: ['تأیید نهایی', 'نزد راوی؛ در انبار', 'احراز شده', 'امضاشده توسط طرف‌های لازم', 'تعهد مشروط طبق قرارداد', 'انتخاب برای عرضه؛ تولید محتوا آغاز نشده']
+      };
+      const fields = ['review', 'custody', 'identity', 'contract', 'finance', 'task'];
+      function render(key) {
+        const selected = Object.hasOwn(examples, key) ? key : 'rejected';
+        selector.value = selected;
+        fields.forEach((field, index) => {
+          root.querySelector('#ravi-' + field).textContent = examples[selected][index];
+        });
+        return selected;
+      }
+      render(window.openai?.widgetState?.modelContent?.scenario);
+      selector.addEventListener('change', () => {
+        const selected = render(selector.value);
+        if (window.openai?.setWidgetState) {
+          window.openai.setWidgetState({modelContent: {scenario: selected}, privateContent: null}).catch(() => {});
+        }
+      });
+      window.addEventListener('openai:set_globals', event => {
+        render(event.detail?.globals?.widgetState?.modelContent?.scenario);
+      });
+    })();
+  </script>
+</section>

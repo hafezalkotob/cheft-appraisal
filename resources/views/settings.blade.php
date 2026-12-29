@@ -1,70 +1,15 @@
-@once
-    @push('styles')
-        <link
-            rel="stylesheet"
-            href="{{ asset('vendor/cheft-appraisal/appraisal.css') }}"
-        >
-    @endpush
-@endonce
-
-<div class="ap-module">
-    <h2>{{ __('appraisal::ui.settings_title') }}</h2>
-
-    <p>{{ __('appraisal::ui.settings_intro') }}</p>
-
-    @can('settings.sms.view')
-        <p><a class="link" href="{{ route('panel.settings.index', ['tab' => 'sms']) }}">{{ __('sms.settings') }}</a></p>
-    @endcan
-
-    <form
-        method="POST"
-        action="{{ route('panel.appraisal.settings') }}"
-    >
+<x-ui.section :title="__('appraisal::ui.settings_title')">
+    <p>{{ __('appraisal::definitions.category_form_hint') }}</p>
+    <div class="ui-form-actions">
+        <x-ui.button :href="route('panel.appraisal.categories')" variant="secondary">{{ __('appraisal::flow.categories') }}</x-ui.button>
+        @can('appraisal.definitions.view')<x-ui.button :href="route('panel.appraisal.definitions.index')" variant="secondary">{{ __('appraisal::definitions.title') }}</x-ui.button>@endcan
+    </div>
+    <form method="POST" action="{{ route('panel.appraisal.settings') }}" class="ui-form-stack">
         @csrf
-
-        <fieldset class="ap-card" @disabled(! $canUpdate)>
-            <legend>{{ __('appraisal::ui.settings_images') }}</legend>
-
-            <div class="ui-form-grid">
-                <x-ui.input
-                    id="appraisal-max-images"
-                    name="max_images"
-                    type="number"
-                    :label="__('appraisal::ui.settings_max_images')"
-                    :value="$settings['max_images'] ?? config('appraisal.max_images', 12)"
-                    min="1"
-                    max="30"
-                    step="1"
-                    required
-                />
-
-                <x-ui.input
-                    id="appraisal-max-image-kb"
-                    name="max_image_kb"
-                    type="number"
-                    :label="__('appraisal::ui.settings_max_image_kb')"
-                    :value="$settings['max_image_kb'] ?? config('appraisal.max_image_kb', 20480)"
-                    min="512"
-                    max="51200"
-                    step="1"
-                    required
-                />
-            </div>
-        </fieldset>
-
-        @if ($canUpdate)
-            <div class="ui-form-actions">
-                <x-ui.button type="submit">
-                    {{ __('appraisal::ui.settings_save') }}
-                </x-ui.button>
-            </div>
-        @endif
+        <x-ui.input name="max_images" type="number" min="1" max="30" :label="__('appraisal::ui.settings_max_images')" :value="$settings['max_images'] ?? config('appraisal.max_images')" required />
+        <x-ui.input name="max_image_kb" type="number" min="512" max="51200" :label="__('appraisal::ui.settings_max_image_kb')" :value="$settings['max_image_kb'] ?? config('appraisal.max_image_kb')" required />
+        <x-ui.input name="registration_fee" type="number" min="0" :label="__('appraisal::flow.registration_fee')" :value="$settings['registration_fee'] ?? 0" required />
+        <x-ui.input name="visit_fee" type="number" min="0" :label="__('appraisal::flow.visit_fee')" :value="$settings['visit_fee'] ?? 0" required />
+        <div class="ui-form-actions"><x-ui.button type="submit" :disabled="!$canUpdate">{{ __('appraisal::flow.save') }}</x-ui.button></div>
     </form>
-
-    <p>
-        {{ __('appraisal::ui.settings_otp_hint', [
-            'minutes' => config('appraisal.otp_minutes'),
-            'attempts' => config('appraisal.otp_attempts'),
-        ]) }}
-    </p>
-</div>
+</x-ui.section>

@@ -1,0 +1,294 @@
+<section id="ravi-appraisal-flow" dir="rtl" lang="fa" aria-label="فلوچارت هدف کارشناسی اثر تا قرارداد نهایی">
+  <style>
+    #ravi-appraisal-flow {
+      --rf-main: var(--viz-series-1);
+      --rf-branch: var(--viz-series-2);
+      --rf-line: color-mix(in srgb, var(--rf-main) 75%, var(--foreground));
+      color: var(--foreground);
+      font-family: inherit;
+      font-size: var(--font-size-base, 14px);
+      line-height: 1.8;
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+    #ravi-appraisal-flow * { box-sizing: border-box; }
+    #ravi-appraisal-flow .rf-heading { display: grid; gap: 4px; padding-inline-end: 90px; }
+    #ravi-appraisal-flow .rf-heading h3 { font-weight: 500; }
+    #ravi-appraisal-flow .rf-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .86em; }
+    #ravi-appraisal-flow .rf-legend span { display: inline-flex; align-items: center; gap: 7px; }
+    #ravi-appraisal-flow .rf-key { width: 18px; border-top: 2px solid var(--rf-main); }
+    #ravi-appraisal-flow .rf-key-branch { border-color: var(--rf-branch); }
+    #ravi-appraisal-flow .rf-key-pending { border-color: var(--muted-foreground); border-top-style: dashed; }
+    #ravi-appraisal-flow .rf-config { border-block: 1px solid var(--border); padding-block: 10px; }
+    #ravi-appraisal-flow summary { font-weight: 500; overflow-wrap: anywhere; }
+    #ravi-appraisal-flow summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+    #ravi-appraisal-flow .rf-config-body { display: grid; gap: 8px; padding-block-start: 10px; }
+    #ravi-appraisal-flow .rf-config-body dl { display: grid; gap: 8px; margin: 0; }
+    #ravi-appraisal-flow .rf-config-body dl div { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr); gap: 10px; }
+    #ravi-appraisal-flow dt { font-weight: 500; }
+    #ravi-appraisal-flow dd { margin: 0; }
+    #ravi-appraisal-flow .rf-chart { display: grid; justify-items: stretch; min-width: 0; }
+    #ravi-appraisal-flow .rf-phase { border: 1px solid var(--border); border-radius: 12px; min-width: 0; }
+    #ravi-appraisal-flow .rf-phase-title { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 1em; font-weight: 500; background: color-mix(in srgb, var(--rf-main) 6%, var(--background)); border-radius: 12px 12px 0 0; }
+    #ravi-appraisal-flow .rf-phase-body { padding: 18px; display: grid; justify-items: center; min-width: 0; }
+    #ravi-appraisal-flow .rf-node { width: 100%; max-width: 450px; padding: 12px 16px; border: 1px solid color-mix(in srgb, var(--rf-main) 55%, var(--border)); border-radius: 8px; background: var(--background); text-align: center; overflow-wrap: anywhere; min-width: 0; }
+    #ravi-appraisal-flow .rf-node strong { display: block; font-weight: 500; }
+    #ravi-appraisal-flow .rf-caption { display: block; font-size: .86em; color: var(--foreground); margin-block-start: 2px; }
+    #ravi-appraisal-flow .rf-role { display: block; font-size: .86em; color: var(--muted-foreground); margin-block-end: 3px; }
+    #ravi-appraisal-flow .rf-start, #ravi-appraisal-flow .rf-end { border-width: 2px; border-radius: 999px; background: color-mix(in srgb, var(--rf-main) 8%, var(--background)); }
+    #ravi-appraisal-flow .rf-decision { border-width: 2px; border-radius: 24px; background: color-mix(in srgb, var(--rf-main) 5%, var(--background)); }
+    #ravi-appraisal-flow .rf-node-branch { border-color: color-mix(in srgb, var(--rf-branch) 70%, var(--border)); background: color-mix(in srgb, var(--rf-branch) 5%, var(--background)); }
+    #ravi-appraisal-flow .rf-pending { border-color: var(--muted-foreground); border-style: dashed; background: var(--background); }
+    #ravi-appraisal-flow .rf-stop { border-color: var(--destructive); background: color-mix(in srgb, var(--destructive) 5%, var(--background)); }
+    #ravi-appraisal-flow .rf-arrow { display: block; width: 100%; height: 30px; color: var(--rf-line); overflow: visible; }
+    #ravi-appraisal-flow .rf-arrow line { stroke: currentColor; stroke-width: 1.5; }
+    #ravi-appraisal-flow .rf-next { width: 100%; display: grid; justify-items: center; padding-block-start: 3px; }
+    #ravi-appraisal-flow .rf-next-label { font-size: .86em; color: var(--foreground); text-align: center; padding-inline: 8px; }
+    #ravi-appraisal-flow .rf-fork { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding-block: 18px; margin-block-start: 18px; position: relative; }
+    #ravi-appraisal-flow .rf-fork::before { content: ''; position: absolute; top: 0; left: 25%; right: 25%; border-top: 1.5px solid var(--rf-branch); }
+    #ravi-appraisal-flow .rf-fork::after { content: ''; position: absolute; top: -18px; left: 50%; height: 18px; border-left: 1.5px solid var(--rf-branch); }
+    #ravi-appraisal-flow .rf-branch { min-width: 0; display: flex; flex-direction: column; align-items: center; position: relative; }
+    #ravi-appraisal-flow .rf-branch::before { content: ''; position: absolute; top: -18px; height: 18px; border-left: 1.5px solid var(--rf-branch); }
+    #ravi-appraisal-flow .rf-branch-label { font-size: .86em; margin-block-end: 8px; color: var(--foreground); text-align: center; }
+    #ravi-appraisal-flow .rf-branch .rf-node { flex: 1; }
+    #ravi-appraisal-flow .rf-merge { width: 100%; height: 24px; color: var(--rf-branch); }
+    #ravi-appraisal-flow .rf-subflow { width: 100%; max-width: 570px; padding: 10px 12px; border-inline-start: 3px solid var(--rf-branch); background: color-mix(in srgb, var(--rf-branch) 4%, var(--background)); margin-block-start: 12px; text-align: start; }
+    #ravi-appraisal-flow .rf-subflow-body { display: grid; justify-items: center; padding-block-start: 14px; }
+    #ravi-appraisal-flow .rf-return { margin-block-start: 10px; text-align: center; font-size: .86em; }
+    #ravi-appraisal-flow .rf-return a { color: var(--rf-main); text-decoration: underline; text-underline-offset: 4px; }
+    #ravi-appraisal-flow .rf-rule { width: 100%; max-width: 570px; font-size: .86em; padding-block-start: 10px; text-align: center; }
+    #ravi-appraisal-flow .rf-outcomes { width: 100%; display: grid; gap: 12px; margin-block-start: 14px; }
+    #ravi-appraisal-flow .rf-outcomes .rf-node { max-width: none; }
+    #ravi-appraisal-flow .rf-ref { color: var(--rf-branch); font-size: .86em; font-weight: 500; }
+    #ravi-appraisal-flow .rf-proposal { display: inline-block; font-size: .86em; border-bottom: 1px dashed var(--muted-foreground); }
+    #ravi-appraisal-flow .rf-compact { padding-block: 9px; }
+    #ravi-appraisal-flow .rf-tail { border-top: 1px solid var(--border); padding-block-start: 12px; display: grid; gap: 8px; font-size: .86em; }
+    #ravi-appraisal-flow [id^="rf-"] { scroll-margin-block: 16px; }
+    @media (max-width: 480px) {
+      #ravi-appraisal-flow .rf-phase-body { padding: 14px 10px; }
+      #ravi-appraisal-flow .rf-fork { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 0; margin-block-start: 0; }
+      #ravi-appraisal-flow .rf-fork::before, #ravi-appraisal-flow .rf-fork::after, #ravi-appraisal-flow .rf-branch::before { display: none; }
+      #ravi-appraisal-flow .rf-branch { border-inline-start: 2px solid var(--rf-branch); padding-inline-start: 10px; }
+      #ravi-appraisal-flow .rf-merge { display: none; }
+      #ravi-appraisal-flow .rf-node { padding: 10px 12px; }
+      #ravi-appraisal-flow .rf-subflow { padding-inline: 9px; }
+      #ravi-appraisal-flow .rf-config-body dl div { grid-template-columns: 1fr; gap: 2px; }
+      #ravi-appraisal-flow .rf-heading { padding-inline-end: 80px; }
+    }
+  </style>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden">
+    <defs>
+      <marker id="rf-main-head" orient="auto" markerUnits="userSpaceOnUse" refX="8" refY="5" markerWidth="10" markerHeight="10"><path d="M1 1L8 5 1 9" fill="none" stroke="var(--rf-line)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker>
+      <marker id="rf-branch-head" orient="auto" markerUnits="userSpaceOnUse" refX="8" refY="5" markerWidth="10" markerHeight="10"><path d="M1 1L8 5 1 9" fill="none" stroke="var(--rf-branch)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></marker>
+    </defs>
+  </svg>
+
+  <header class="rf-heading">
+    <h3>مسیر کارشناسی اثر تا قرارداد نهایی</h3>
+    <span class="text-small text-muted">گردش هدف بر اساس تصمیم‌های این گفتگو</span>
+  </header>
+  <div class="rf-legend" aria-label="راهنمای نمودار">
+    <span><i class="rf-key" aria-hidden="true"></i>مسیر اصلی</span>
+    <span><i class="rf-key rf-key-branch" aria-hidden="true"></i>شاخه یا بازگشت</span>
+    <span><i class="rf-key rf-key-pending" aria-hidden="true"></i>نیازمند تعیین جزئیات</span>
+  </div>
+
+  <details class="rf-config" id="rf-configuration">
+    <summary class="cursor-interaction">پیکربندی مشترک: فرم‌ها، کارشناسان و دسترسی‌ها</summary>
+    <div class="rf-config-body">
+      <dl>
+        <div><dt>بانک فیلد</dt><dd>فیلدهای مشترک و تخصصی؛ انتخاب برای فرم متقاضی و فرم کارشناسِ هر دسته</dd></div>
+        <div><dt>تخصص</dt><dd>هر دسته چند کارشناس؛ هر کارشناس چند دسته</dd></div>
+        <div><dt>اختیار</dt><dd>مجوزهای هسته cheft؛ عنوان نقش تعیین‌کننده نیست</dd></div>
+        <div><dt>محرمانگی</dt><dd>هویت متقاضی فقط با مجوز؛ هویت کارشناسان برای هم فقط در کمیسیون آشکار است</dd></div>
+      </dl>
+    </div>
+  </details>
+
+  <div class="rf-chart">
+    <section class="rf-phase" aria-labelledby="rf-registration-heading">
+      <h4 class="rf-phase-title" id="rf-registration-heading">ثبت درخواست</h4>
+      <div class="rf-phase-body">
+        <div class="rf-node rf-start" id="rf-start"><span class="rf-role">متقاضی / هسته cheft</span><strong>ورود و تکمیل پروفایل</strong><span class="rf-caption">بررسی هویت در هسته؛ خارج از ماژول کارشناسی</span></div>
+        <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+        <div class="rf-node"><span class="rf-role">متقاضی</span><strong>انتخاب دسته و تکمیل فرم اثر</strong><span class="rf-caption">مشخصات عمومی و اختصاصی، مالکیت، تصاویر و مدارک</span></div>
+        <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+        <div class="rf-node rf-decision"><strong>متقاضی قیمت اثر را می‌داند؟</strong></div>
+        <div class="rf-fork">
+          <div class="rf-branch"><span class="rf-branch-label">بله</span><div class="rf-node rf-node-branch"><strong>ثبت قیمت اظهارشده</strong><span class="rf-caption">این مبلغ، قیمت نهایی کارشناس نیست</span></div></div>
+          <div class="rf-branch"><span class="rf-branch-label">خیر؛ انتخاب «نمی‌دانم»</span><div class="rf-node rf-node-branch"><strong>پرداخت آنلاین هزینه کارشناسی</strong><span class="rf-caption">ادامه پس از تأیید موفق پرداخت</span></div></div>
+        </div>
+        <svg class="rf-merge" aria-hidden="true"><path d="M0 0" fill="none" /><line x1="25%" y1="0" x2="25%" y2="8" stroke="currentColor" stroke-width="1.5" /><line x1="75%" y1="0" x2="75%" y2="8" stroke="currentColor" stroke-width="1.5" /><line x1="25%" y1="8" x2="75%" y2="8" stroke="currentColor" stroke-width="1.5" /><line x1="50%" y1="8" x2="50%" y2="22" stroke="currentColor" stroke-width="1.5" marker-end="url(#rf-branch-head)" /></svg>
+        <div class="rf-node"><strong>ثبت نهایی درخواست و کد پیگیری</strong><span class="rf-caption">تشکیل پرونده کارشناسی اثر</span></div>
+        <details class="rf-subflow" id="rf-payment-retry">
+          <summary class="cursor-interaction">پرداخت ناموفق یا انصراف از درگاه</summary>
+          <div class="rf-subflow-body"><div class="rf-node rf-node-branch rf-compact"><strong>اطلاعات و فایل‌ها حفظ می‌شوند</strong><span class="rf-caption">تلاش دوباره برای پرداخت؛ ثبت نهایی پس از تأیید پرداخت</span></div></div>
+        </details>
+        <div class="rf-rule">هزینه بابت انجام کارشناسی است؛ رد اثر به‌تنهایی موجب استرداد هزینه نیست.</div>
+      </div>
+    </section>
+
+    <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+
+    <section class="rf-phase" aria-labelledby="rf-intake-heading">
+      <h4 class="rf-phase-title" id="rf-intake-heading">نظارت اولیه و پذیرش</h4>
+      <div class="rf-phase-body">
+        <div class="rf-node" id="rf-supervision"><span class="rf-role">مسئول نظارت و ارجاع</span><strong>بازبینی ثبت درخواست</strong><span class="rf-caption">بررسی اشکالات ثبت و هماهنگی با متقاضی</span></div>
+        <details class="rf-subflow" id="rf-supervision-information">
+          <summary class="cursor-interaction">در صورت نقص: تیکت مرتبط یا تماس با متقاضی</summary>
+          <div class="rf-subflow-body">
+            <div class="rf-node rf-node-branch rf-compact"><strong>دریافت اطلاعات و مدارک تکمیلی</strong><span class="rf-caption">متقاضی پاسخ می‌دهد؛ مسئول مرحله رفع نقص را بررسی می‌کند</span></div>
+            <div class="rf-return"><a href="#rf-supervision">بازگشت به بازبینی ثبت درخواست</a></div>
+          </div>
+        </details>
+        <div class="rf-next"><span class="rf-next-label">پس از بررسی اولیه</span><svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg></div>
+        <div class="rf-node"><strong>ارجاع به کارشناس پذیرش</strong><span class="rf-caption">توسط مسئول دارای مجوز ارجاع</span></div>
+        <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+        <div class="rf-node rf-decision" id="rf-intake-review"><span class="rf-role">کارشناس پذیرش</span><strong>اثر ارزش ادامه کارشناسی دارد؟</strong><span class="rf-caption">ارزیابی کلی اثر و ثبت نظر با دلیل</span></div>
+        <details class="rf-subflow" id="rf-intake-rejection">
+          <summary class="cursor-interaction">شاخه رد پذیرش و اعتراض متقاضی</summary>
+          <div class="rf-subflow-body">
+            <div class="rf-node rf-node-branch"><strong>ثبت رد قابل بازبینی و دلیل</strong><span class="rf-caption">نمایش نتیجه در پرونده متقاضی؛ پرونده هنوز مختومه نیست</span></div>
+            <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+            <div class="rf-node rf-node-branch"><span class="rf-role">متقاضی</span><strong>ثبت اعتراض و توضیحات</strong></div>
+            <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+            <div class="rf-node rf-node-branch"><span class="rf-role">همان کارشناس پذیرش</span><strong>بررسی دوباره و ثبت تأیید یا رد</strong></div>
+            <div class="rf-return"><a href="#rf-intake-review">بازگشت نتیجه به تصمیم پذیرش</a> · <a href="#rf-final-rejection">رد نهایی فقط با مجوز مستقل</a></div>
+          </div>
+        </details>
+        <div class="rf-next"><span class="rf-next-label">در صورت تأیید پذیرش</span><svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg></div>
+        <div class="rf-node"><strong>ارجاع به کارشناس فنی مرتبط با دسته</strong><span class="rf-caption">از میان کارشناسان مجاز همان دسته اثر</span></div>
+      </div>
+    </section>
+
+    <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+
+    <section class="rf-phase" aria-labelledby="rf-expert-heading">
+      <h4 class="rf-phase-title" id="rf-expert-heading">کارشناسی فنی و بررسی حضوری</h4>
+      <div class="rf-phase-body">
+        <div class="rf-node" id="rf-technical-review"><span class="rf-role">کارشناس فنی ارجاع‌شده</span><strong>بررسی اطلاعات، تصاویر و مدارک</strong><span class="rf-caption">تکمیل فرم کارشناسی مختص دسته اثر</span></div>
+        <details class="rf-subflow" id="rf-expert-information">
+          <summary class="cursor-interaction">در صورت سؤال یا نقص: تیکت مرتبط با پرونده</summary>
+          <div class="rf-subflow-body"><div class="rf-node rf-node-branch"><strong>پاسخ و پیوست متقاضی</strong><span class="rf-caption">بررسی کفایت پاسخ توسط مسئول همان مرحله</span></div><div class="rf-return"><a href="#rf-technical-review">بازگشت به همان کارشناس و همان مرحله</a></div></div>
+        </details>
+        <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+        <div class="rf-node rf-decision" id="rf-visit"><span class="rf-role">درخواست کارشناس؛ انتخاب متقاضی</span><strong>بررسی حضوری کجا انجام می‌شود؟</strong></div>
+        <div class="rf-fork">
+          <div class="rf-branch"><span class="rf-branch-label">در مجموعه راوی</span><div class="rf-node rf-node-branch"><span class="rf-role">متقاضی و انباردار</span><strong>تحویل امانی اثر و رسید ورود</strong><span class="rf-caption">ثبت دریافت اثر برای بررسی</span></div></div>
+          <div class="rf-branch"><span class="rf-branch-label">در محل متقاضی</span><div class="rf-node rf-node-branch"><span class="rf-role">مسئول مجاز و متقاضی</span><strong>تعیین هزینه و پرداخت بازدید</strong><span class="rf-caption">تعرفه پایه و تعدیل براساس شرایط؛ سپس هماهنگی حضور</span></div></div>
+        </div>
+        <svg class="rf-merge" aria-hidden="true"><line x1="25%" y1="0" x2="25%" y2="8" stroke="currentColor" stroke-width="1.5" /><line x1="75%" y1="0" x2="75%" y2="8" stroke="currentColor" stroke-width="1.5" /><line x1="25%" y1="8" x2="75%" y2="8" stroke="currentColor" stroke-width="1.5" /><line x1="50%" y1="8" x2="50%" y2="22" stroke="currentColor" stroke-width="1.5" marker-end="url(#rf-branch-head)" /></svg>
+        <div class="rf-node"><span class="rf-role">کارشناس فنی</span><strong>بررسی حضوری و تکمیل گزارش</strong><span class="rf-caption">ثبت مشخصات، نتیجه بررسی، دلایل و ارزش کارشناسی‌شده در صورت تأیید</span></div>
+        <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+        <div class="rf-node rf-decision" id="rf-expert-result"><strong>نتیجه کارشناسی اثر چیست؟</strong><span class="rf-caption">تأیید اثر با امضای OTP کارشناس، متصل به نسخه گزارش</span></div>
+        <details class="rf-subflow" id="rf-expert-reconsideration">
+          <summary class="cursor-interaction">شاخه رد، بازبینی مجدد و کمیسیون</summary>
+          <div class="rf-subflow-body">
+            <div class="rf-node rf-node-branch"><span class="rf-role">کارشناس فنی</span><strong>ثبت نظر منفی و دلایل</strong><span class="rf-caption">نظر منفی، خودکار پرونده را مختومه نمی‌کند</span></div>
+            <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+            <div class="rf-node rf-node-branch"><strong>درخواست بازبینی متقاضی یا تشخیص مسئول نظارت</strong></div>
+            <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+            <div class="rf-node rf-decision rf-node-branch"><span class="rf-role">مسئول دارای مجوز نظارت / ارجاع</span><strong>تعیین مسیر ادامه با ذکر دلیل</strong></div>
+            <div class="rf-outcomes">
+              <div class="rf-node rf-node-branch"><strong>ارجاع مجدد به همان کارشناس یا کارشناس دیگر</strong><span class="rf-caption">گزارش مستقل؛ حفظ گزارش‌های قبلی؛ مشاهده نظر قبلی با هویت مخفی</span><div class="rf-return"><a href="#rf-technical-review">بازگشت به بررسی فنی و ثبت نتیجه تازه</a></div></div>
+              <div class="rf-node rf-node-branch"><strong>در صورت اختلاف: تشکیل کمیسیون</strong><span class="rf-caption">کارشناسان قبلی و/یا کارشناسان دیگر؛ هویت اعضا برای هم آشکار</span></div>
+            </div>
+            <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+            <div class="rf-node rf-node-branch"><span class="rf-role">مسئول مجاز</span><strong>ثبت و اعلام نتیجه نهایی کمیسیون</strong><span class="rf-caption">صورتجلسه همراه گزارش‌های قبلی حفظ می‌شود</span></div>
+            <div class="rf-return"><a href="#rf-certificate">تأیید: مسیر گواهی راوی</a> · <a href="#rf-final-rejection">رد نهایی: خاتمه کارشناسی</a></div>
+          </div>
+        </details>
+        <div class="rf-next"><span class="rf-next-label">در صورت تأیید اثر</span><svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg></div>
+        <div class="rf-node rf-end" id="rf-certificate"><strong>ثبت گواهی کارشناسی راوی و ارزش نهایی اثر</strong><span class="rf-caption">نتیجه بررسی اصالت و مبلغ کارشناسی‌شده</span></div>
+        <div class="rf-rule rf-pending rf-node rf-compact">مسئول صدور و قاعده دقیق نهایی‌سازی گواهی: نیازمند تعیین</div>
+      </div>
+    </section>
+
+    <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+
+    <section class="rf-phase" aria-labelledby="rf-contract-heading">
+      <h4 class="rf-phase-title" id="rf-contract-heading">انتخاب متقاضی و قرارداد</h4>
+      <div class="rf-phase-body">
+        <div class="rf-node rf-decision"><span class="rf-role">متقاضی</span><strong>انتخاب ادامه مسیر پس از تأیید اثر</strong></div>
+        <div class="rf-fork">
+          <div class="rf-branch"><span class="rf-branch-label">کارشناسی رسمی</span><div class="rf-node rf-pending"><strong>درخواست کارشناسی رسمی</strong><span class="rf-caption">جزئیات این مسیر بعداً تعیین می‌شود</span></div></div>
+          <div class="rf-branch"><span class="rf-branch-label">همکاری برای شرکت در حراج راوی</span><div class="rf-node rf-node-branch"><strong>ارائه پیش‌قرارداد به متقاضی</strong><span class="rf-caption">مسیر زیر مربوط به این انتخاب است</span></div></div>
+        </div>
+        <div class="rf-next"><span class="rf-next-label">در مسیر همکاری برای حراج</span><svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg></div>
+        <div class="rf-node" id="rf-contract-negotiation"><span class="rf-role">متقاضی و مسئول مجاز قرارداد</span><strong>مطالعه، مذاکره و تکمیل قرارداد</strong><span class="rf-caption">پیشنهادها، خواسته‌ها و نسخه‌های اصلاحی</span></div>
+        <details class="rf-subflow" id="rf-contract-revision">
+          <summary class="cursor-interaction">درخواست اصلاح یا عدم توافق روی متن قرارداد</summary>
+          <div class="rf-subflow-body"><div class="rf-node rf-node-branch"><strong>بررسی پیشنهاد متقاضی و تهیه نسخه تازه</strong><span class="rf-caption">نگهداری نسخه‌ها و سوابق مذاکره</span></div><div class="rf-return"><a href="#rf-contract-negotiation">بازگشت به مطالعه و مذاکره</a></div><div class="rf-rule">انصراف قطعی یا ادامه‌نیافتن مذاکره: نیازمند تعیین جزئیات</div></div>
+        </details>
+        <div class="rf-next"><span class="rf-next-label">پس از توافق روی نسخه نهایی</span><svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg></div>
+        <div class="rf-node"><span class="rf-role">متقاضی</span><strong>امضای نسخه نهایی قرارداد با OTP</strong><span class="rf-caption">تأیید شخص و همان متن؛ تغییر متن نیازمند تأیید تازه است</span></div>
+        <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+        <div class="rf-node rf-end"><strong>قرارداد نهایی و پایان محدوده ماژول</strong><span class="rf-caption">تحویل پرونده و خروجی‌ها برای ادامه در ماژول دیگر</span></div>
+        <div class="rf-rule rf-pending rf-node rf-compact">امضای لازم از طرف راوی و شروط دقیق تکمیل قرارداد: نیازمند تعیین</div>
+      </div>
+    </section>
+  </div>
+
+  <details class="rf-config" id="rf-final-rejection" open>
+    <summary class="cursor-interaction">مسیر مشترک رد نهایی؛ از پذیرش یا کارشناسی فنی</summary>
+    <div class="rf-phase-body">
+      <div class="rf-node rf-node-branch"><span class="rf-role">نقش دارای مجوز مستقل رد نهایی؛ مانند مسئول نظارت</span><strong>بررسی سوابق و ثبت رد نهایی با دلیل</strong><span class="rf-caption">مجوز قابل واگذاری به یک یا چند نقش؛ مستقل از مجوز کارشناسی</span></div>
+      <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+      <div class="rf-node rf-end rf-stop"><strong>مختومه‌شدن پرونده کارشناسی</strong><span class="rf-caption">اعلام نتیجه به متقاضی؛ حفظ گزارش‌ها و دلایل</span></div>
+      <div class="rf-rule">رد نهایی، مسئولیت بازگرداندن اثرِ موجود در انبار را پایان نمی‌دهد.</div>
+    </div>
+  </details>
+
+  <details class="rf-config" id="rf-custody-return">
+    <summary class="cursor-interaction">مسیر مستقل نگهداری و بازگرداندن اثر</summary>
+    <div class="rf-phase-body">
+      <div class="rf-node"><span class="rf-role">انباردار و تحویل‌دهنده</span><strong>تحویل امانی برای بررسی و صدور رسید ورود</strong><span class="rf-caption">ثبت دریافت اثر در مجموعه راوی</span></div>
+      <svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg>
+      <div class="rf-node"><strong>نگهداری تا زمان بررسی و تعیین تکلیف تحویل</strong><span class="rf-caption">وضعیت نگهداری مستقل از نتیجه کارشناسی است</span></div>
+      <div class="rf-next"><span class="rf-next-label">هنگام بازگرداندن اثر به متقاضی</span><svg class="rf-arrow" aria-hidden="true"><line x1="50%" y1="2" x2="50%" y2="27" marker-end="url(#rf-main-head)" /></svg></div>
+      <div class="rf-node rf-end"><span class="rf-role">انباردار و دریافت‌کننده مجاز</span><strong>صدور رسید خروج و تأیید دریافت صحیح و سالم</strong></div>
+      <div class="rf-rule"><span class="rf-proposal">بارکد / QR برای تسهیل ورود و خروج: پیشنهاد در حال بررسی</span></div>
+    </div>
+  </details>
+
+  <div class="rf-tail">
+    <span>«ناظر»، «پذیرش»، «فنی» و «انباردار» عنوان مسئولیت‌اند؛ اختیار هر اقدام از مجوزهای هسته و ارجاع پرونده می‌آید.</span>
+    <span>نظر کارشناس قبلی با هویت مخفی قابل مشاهده است؛ معرفی اعضا به یکدیگر در کمیسیون انجام می‌شود.</span>
+    <span class="rf-ref">گواهی راوی با کارشناسی رسمی متفاوت است؛ این نمودار مسیر رسمیِ تعیین‌نشده را تکمیل نمی‌کند.</span>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.getElementById('ravi-appraisal-flow');
+      const details = Array.from(root.querySelectorAll('details[id]'));
+      const defaults = new Set(['rf-final-rejection']);
+      function restore(snapshot) {
+        const valid = Array.isArray(snapshot?.openSections) ? new Set(snapshot.openSections.filter(id => typeof id === 'string')) : defaults;
+        details.forEach(section => { section.open = valid.has(section.id); });
+      }
+      function save() {
+        if (!window.openai?.setWidgetState) return;
+        const openSections = details.filter(section => section.open).map(section => section.id);
+        window.openai.setWidgetState({modelContent: {openSections}, privateContent: null}).catch(() => {});
+      }
+      restore(window.openai?.widgetState?.modelContent);
+      details.forEach(section => { section.querySelector('summary').addEventListener('click', () => { setTimeout(save, 0); }); });
+      window.addEventListener('openai:set_globals', event => { restore(event.detail?.globals?.widgetState?.modelContent); });
+      root.querySelectorAll('a[href^="#rf-"]').forEach(link => {
+        link.addEventListener('click', event => {
+          const target = document.getElementById(link.getAttribute('href').slice(1));
+          if (!target || !root.contains(target)) return;
+          event.preventDefault();
+          let parent = target;
+          while (parent && parent !== root) {
+            if (parent.tagName === 'DETAILS') parent.open = true;
+            parent = parent.parentElement;
+          }
+          target.scrollIntoView({block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+          save();
+        });
+      });
+    })();
+  </script>
+</section>

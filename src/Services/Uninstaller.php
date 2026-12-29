@@ -2,7 +2,11 @@
 
 namespace Cheft\Appraisal\Services;
 
+use App\Models\PaymentOrder;
 use App\Support\SettingsStore;
+use Cheft\Appraisal\Operations\AppraisalChargePurpose;
+use Cheft\Appraisal\Persistence\Schema\FoundationSchema;
+use Cheft\Appraisal\Persistence\Schema\VersionedSchema;
 use FilesystemIterator;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Filesystem\Filesystem;
@@ -15,18 +19,7 @@ use RuntimeException;
 final class Uninstaller
 {
     // Children must be dropped before parents. Never disable foreign keys.
-    public const TABLES = [
-        'appraisal_correspondence_files',
-        'appraisal_correspondences',
-        'appraisal_assets',
-        'appraisal_responses',
-        'appraisal_otps',
-        'appraisal_reports',
-        'appraisal_media',
-        'appraisal_messages',
-        'appraisal_cases',
-        'appraisal_file_cleanup',
-    ];
+    public const TABLES = [...VersionedSchema::NEW_TABLES, ...FoundationSchema::TABLES];
 
     public function __construct(
         private readonly Filesystem $files
@@ -104,11 +97,14 @@ final class Uninstaller
 
     public function preflight(bool $purge): void
     {
+        if (DB::getSchemaBuilder()->hasTable('payment_orders') && PaymentOrder::withTrashed()->where('purpose', AppraisalChargePurpose::PURPOSE)->whereIn('status', PaymentOrder::OPEN)->exists()) {
+            throw new RuntimeException('Resolve open appraisal payments before uninstalling.');
+        }
         foreach (app(Schedule::class)->events() as $event) {
             if (preg_match(
                 '/\bappraisal:maintain\b/',
                 $event->command ?? ''
-            )) {
+            ) && ($event->description ?? null) !== 'appraisal-maintenance') {
                 throw new RuntimeException(
                     'Remove the appraisal:maintain schedule entry before uninstalling. Stop running schedulers too.'
                 );
@@ -120,17 +116,6 @@ final class Uninstaller
         }
 
         $schema = DB::connection()->getSchemaBuilder();
-
-        if (
-            $schema->hasTable('appraisal_messages')
-            && DB::table('appraisal_messages')
-                ->where('status', 'sending')
-                ->exists()
-        ) {
-            throw new RuntimeException(
-                'An appraisal SMS is marked as sending. Stop the sender and resolve its delivery state before uninstalling.'
-            );
-        }
 
         if (! $purge) {
             return;
@@ -153,8 +138,7 @@ final class Uninstaller
             foreach (
                 DB::table('appraisal_file_cleanup')
                     ->distinct()
-                    ->pluck('disk')
-                as $disk
+                    ->pluck('disk') as $disk
             ) {
                 $this->assertOwnedDisk($disk);
             }
@@ -171,6 +155,8 @@ final class Uninstaller
                 storage_path(),
                 'app/appraisal-private'
             );
+
+            VersionedSchema::dropForPurge();
 
             $schema = DB::connection()->getSchemaBuilder();
 
